@@ -48,6 +48,10 @@ import {
 import { ReaderAudioMixer } from '../components/reader/ReaderAudioMixer';
 import { ReaderSettingsToolbar } from '../components/reader/ReaderSettingsToolbar';
 import {
+  RibbonBookmark,
+  type BookmarkRecord,
+} from '../components/reader/RibbonBookmark';
+import {
   FONT_FAMILY_CONFIG,
   FONT_SIZE_CONFIG,
   loadReaderSettings,
@@ -72,11 +76,58 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;');
 }
 
+function readSavedBookmark(slugKey: string): BookmarkRecord | null {
+  try {
+    const raw = window.localStorage.getItem(`reading_pos_${slugKey}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BookmarkRecord> & {
+      pageIndex?: number;
+      updatedAt?: number;
+    };
+    if (!parsed.pinned) return null;
+    const page =
+      typeof parsed.page === 'number'
+        ? parsed.page
+        : typeof parsed.pageIndex === 'number'
+          ? parsed.pageIndex
+          : 0;
+    const scrollY = typeof parsed.scrollY === 'number' ? parsed.scrollY : 0;
+    const percent = typeof parsed.percent === 'number' ? parsed.percent : 0;
+    const mode: 'flipbook' | 'scroll' =
+      parsed.mode === 'scroll' ? 'scroll' : 'flipbook';
+    const displayLabel =
+      typeof parsed.displayLabel === 'string' && parsed.displayLabel.trim()
+        ? parsed.displayLabel
+        : mode === 'flipbook'
+          ? `Tr. ${page + 1}`
+          : `${percent}%`;
+    return {
+      mode,
+      page,
+      displayLabel,
+      scrollY,
+      percent,
+      chapterId: parsed.chapterId,
+      chapterIndex:
+        typeof parsed.chapterIndex === 'number'
+          ? parsed.chapterIndex
+          : undefined,
+      timestamp: parsed.timestamp ?? parsed.updatedAt ?? Date.now(),
+      pinned: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function readSavedPosition(key: string): SavedReadingPosition | null {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedReadingPosition>;
+    const parsed = JSON.parse(raw) as Partial<SavedReadingPosition> & {
+      pinned?: boolean;
+    };
+    if (parsed.pinned) return null;
     const scrollY = typeof parsed.scrollY === 'number' ? parsed.scrollY : 0;
     const percent = typeof parsed.percent === 'number' ? parsed.percent : 0;
     const pageIndex =
@@ -117,6 +168,13 @@ export function BookReaderPage() {
   const [relatedDrawerOpen, setRelatedDrawerOpen] = useState(false);
   const tocMenuRef = useRef<HTMLDivElement>(null);
   const stageContainerRef = useRef<HTMLDivElement>(null);
+  const bookSurfaceRef = useRef<HTMLDivElement>(null);
+  const scrollArticleRef = useRef<HTMLElement>(null);
+
+  const [bookmark, setBookmark] = useState<BookmarkRecord | null>(null);
+  const [bookmarkToast, setBookmarkToast] = useState<string | null>(null);
+  const [currentScrollY, setCurrentScrollY] = useState(0);
+  const bookmarkToastTimerRef = useRef<number | null>(null);
 
   const [settings, setSettings] = useState<ReaderSettings>(() =>
     loadReaderSettings()
@@ -359,14 +417,40 @@ export function BookReaderPage() {
     return `reading_pos_${slug}`;
   }, [slug, isLongBook, currentScrollChapter?.id, layoutMode]);
 
-  // Check for saved reading position whenever slug/chapter/mode loads
+  // Check for saved ribbon bookmark & resume position whenever slug/chapter/mode loads
   useEffect(() => {
-    if (loading || !book || !readingStorageKey) return;
-    const saved = readSavedPosition(readingStorageKey);
-    setResumePrompt(saved);
-  }, [loading, book, readingStorageKey]);
+    if (loading || !book || !slug) return;
+    const pinnedRecord = readSavedBookmark(slug);
+    setBookmark(pinnedRecord);
+    if (pinnedRecord) {
+      setResumePrompt(null);
+      return;
+    }
+    if (readingStorageKey) {
+      const saved = readSavedPosition(readingStorageKey);
+      setResumePrompt(saved);
+    }
+  }, [loading, book, slug, readingStorageKey]);
 
-  // Debounced (300ms) scroll tracking & auto-clear at >= 95%
+  const showBookmarkToast = useCallback((msg: string) => {
+    setBookmarkToast(msg);
+    if (bookmarkToastTimerRef.current !== null) {
+      window.clearTimeout(bookmarkToastTimerRef.current);
+    }
+    bookmarkToastTimerRef.current = window.setTimeout(() => {
+      setBookmarkToast(null);
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (bookmarkToastTimerRef.current !== null) {
+        window.clearTimeout(bookmarkToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Debounced (300ms) scroll tracking & auto-clear at >= 95% (never overwrites a pinned Ribbon Bookmark)
   useEffect(() => {
     if (loading || !book || !readingStorageKey) return;
     if (layoutMode !== 'scroll' && !zenMode) return;
@@ -378,7 +462,11 @@ export function BookReaderPage() {
       const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
       const y = Math.max(0, Math.round(window.scrollY));
       const pct = Math.min(100, Math.round((y / maxScroll) * 100));
+      setCurrentScrollY(y);
       setScrollProgressPct(pct);
+
+      // Do not overwrite user's explicitly pinned Ribbon Bookmark
+      if (bookmark?.pinned) return;
 
       try {
         if (pct >= 95) {
@@ -410,7 +498,7 @@ export function BookReaderPage() {
       window.removeEventListener('scroll', handleScroll);
       if (timerId !== null) window.clearTimeout(timerId);
     };
-  }, [loading, book, readingStorageKey, layoutMode, zenMode]);
+  }, [loading, book, readingStorageKey, layoutMode, zenMode, bookmark?.pinned]);
 
   // Observe actual live dimensions of the 2-page spread container via ResizeObserver
   // so pagination re-calculates automatically & accurately on every window resize!
@@ -612,9 +700,15 @@ export function BookReaderPage() {
     }
   }, [pages.length, currentPageIndex]);
 
-  // Save FlipBook reading progress too (for Resume Reading in FlipBook mode)
+  // Save FlipBook reading progress too (only when no explicit Ribbon Bookmark is pinned)
   useEffect(() => {
-    if (layoutMode !== 'flipbook' || zenMode || !readingStorageKey || pages.length <= 1) {
+    if (
+      layoutMode !== 'flipbook' ||
+      zenMode ||
+      !readingStorageKey ||
+      pages.length <= 1 ||
+      bookmark?.pinned
+    ) {
       return;
     }
     const pct = Math.round((currentPageIndex / (pages.length - 1)) * 100);
@@ -634,7 +728,14 @@ export function BookReaderPage() {
     } catch {
       // Ignore storage errors
     }
-  }, [layoutMode, zenMode, readingStorageKey, currentPageIndex, pages.length]);
+  }, [
+    layoutMode,
+    zenMode,
+    readingStorageKey,
+    currentPageIndex,
+    pages.length,
+    bookmark?.pinned,
+  ]);
 
   const handlePageChange = (nextIndex: number, playSfx = false) => {
     if (playSfx && nextIndex !== currentPageIndex) {
@@ -1065,6 +1166,141 @@ export function BookReaderPage() {
     );
   }
 
+  const isBookmarkPinnedHere = useMemo(() => {
+    if (!bookmark?.pinned) return false;
+    if (layoutMode === 'flipbook') {
+      if (bookmark.mode !== 'flipbook') return false;
+      if (isMobile) {
+        return bookmark.page === currentPageIndex;
+      }
+      // On desktop 2-page spread, consider pinned if bookmark falls on either visible page
+      if (isLongBook) {
+        if (bookmark.page === 0) return currentPageIndex === 0;
+        if (currentPageIndex === 0) return false;
+        return (
+          Math.floor((bookmark.page - 1) / 2) ===
+          Math.floor((currentPageIndex - 1) / 2)
+        );
+      }
+      return Math.floor(bookmark.page / 2) === Math.floor(currentPageIndex / 2);
+    }
+
+    // Scroll mode: same chapter & close to bookmarked scrollY
+    if (bookmark.mode !== 'scroll') return false;
+    if (isLongBook && bookmark.chapterId !== currentScrollChapter?.id) {
+      return false;
+    }
+    return Math.abs(currentScrollY - bookmark.scrollY) <= 180;
+  }, [
+    bookmark,
+    layoutMode,
+    isMobile,
+    isLongBook,
+    currentPageIndex,
+    currentScrollChapter?.id,
+    currentScrollY,
+  ]);
+
+  const handlePinBookmarkHere = () => {
+    if (!slug) return;
+    const isFlip = layoutMode === 'flipbook';
+    const currentY = isFlip ? 0 : Math.max(0, Math.round(window.scrollY));
+    const docEl = document.documentElement;
+    const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
+    const liveScrollPct = Math.min(100, Math.round((currentY / maxScroll) * 100));
+    const pct = isFlip ? flipProgressPct : liveScrollPct;
+    const activeCh = isLongBook
+      ? effectiveChapters[effectiveActiveChapterIdx] ?? null
+      : null;
+
+    const displayLabel = isFlip
+      ? isLongBook && currentPageIndex === 0
+        ? 'Bìa'
+        : `Tr. ${currentPageIndex + 1}`
+      : activeCh
+        ? `Ch. ${activeCh.order || effectiveActiveChapterIdx + 1} · ${liveScrollPct}%`
+        : `${liveScrollPct}%`;
+
+    const record: BookmarkRecord = {
+      mode: layoutMode,
+      page: currentPageIndex,
+      displayLabel,
+      scrollY: currentY,
+      percent: pct,
+      chapterId: activeCh?.id,
+      chapterIndex: activeCh ? effectiveActiveChapterIdx : undefined,
+      timestamp: Date.now(),
+      pinned: true,
+    };
+
+    try {
+      window.localStorage.setItem(
+        `reading_pos_${slug}`,
+        JSON.stringify(record)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    setBookmark(record);
+    setResumePrompt(null);
+    setCurrentScrollY(currentY);
+    playPageFlip();
+    showBookmarkToast(
+      isFlip
+        ? `Đã kẹp bookmark ở trang ${currentPageIndex + 1}`
+        : `Đã kẹp bookmark (${displayLabel})`
+    );
+  };
+
+  const handleUnpinBookmark = () => {
+    if (!slug) return;
+    try {
+      window.localStorage.removeItem(`reading_pos_${slug}`);
+    } catch {
+      // Ignore storage errors
+    }
+    setBookmark(null);
+    playPageFlip();
+    showBookmarkToast('Đã gỡ bookmark');
+  };
+
+  const handleJumpToBookmark = () => {
+    if (!bookmark) return;
+    playPageFlip();
+    if (bookmark.mode === 'flipbook') {
+      if (layoutMode !== 'flipbook') {
+        setLayoutMode('flipbook');
+      }
+      const targetPage = Math.max(
+        0,
+        Math.min(bookmark.page, Math.max(0, pages.length - 1))
+      );
+      // Delay slight tick if switching from scroll -> flipbook so pages mount first
+      if (layoutMode !== 'flipbook') {
+        window.setTimeout(() => setCurrentPageIndex(bookmark.page), 60);
+      } else {
+        setCurrentPageIndex(targetPage);
+      }
+    } else {
+      if (layoutMode !== 'scroll') {
+        setLayoutMode('scroll');
+      }
+      if (
+        isLongBook &&
+        typeof bookmark.chapterIndex === 'number' &&
+        bookmark.chapterIndex >= 0 &&
+        bookmark.chapterIndex < effectiveChapters.length
+      ) {
+        setActiveChapterIdx(bookmark.chapterIndex);
+      }
+      window.setTimeout(() => {
+        window.scrollTo({ top: bookmark.scrollY, behavior: 'smooth' });
+        setCurrentScrollY(bookmark.scrollY);
+      }, layoutMode !== 'scroll' ? 90 : 20);
+    }
+  };
+
   const isFlipLayout = layoutMode === 'flipbook';
 
   return (
@@ -1249,16 +1485,27 @@ export function BookReaderPage() {
       {layoutMode === 'scroll' ? (
         <main className="flex-1 px-4 pb-6 pt-8 sm:px-6 sm:pt-12">
           <article
+            ref={scrollArticleRef}
             style={{
               backgroundColor: palette.paperBg,
               borderColor: palette.borderColor,
               color: palette.paperText,
             }}
-            className="mx-auto w-full max-w-[780px] rounded-sm border px-6 py-10 shadow-[0_14px_42px_rgba(18,12,8,0.1)] sm:px-14 sm:py-14"
+            className="relative mx-auto w-full max-w-[780px] rounded-sm border px-6 py-10 shadow-[0_14px_42px_rgba(18,12,8,0.1)] sm:px-14 sm:py-14"
             onClick={handleArticleClick}
             onMouseUp={handleArticleSelection}
             onTouchEnd={handleArticleSelection}
           >
+            {/* Interactive Victorian Burgundy Ribbon Bookmark on Scroll Paper Edge */}
+            <RibbonBookmark
+              theme={settings.theme}
+              bookmark={bookmark}
+              isPinnedHere={isBookmarkPinnedHere}
+              dropZoneRef={scrollArticleRef}
+              onPinHere={handlePinBookmarkHere}
+              onUnpin={handleUnpinBookmark}
+              onJumpToBookmark={handleJumpToBookmark}
+            />
             {/* Victorian Classic Book / Chapter Header */}
             <header
               style={{ borderColor: palette.borderColor }}
@@ -1359,6 +1606,26 @@ export function BookReaderPage() {
                 onImageClick={handleImageClick}
                 onPageFlipSound={playPageFlip}
               />
+
+              {/* Exact Book-Aligned Ribbon Bookmark Overlay (sits flush on top-right edge of open book) */}
+              <div
+                ref={bookSurfaceRef}
+                style={{
+                  width: `${isMobile ? pageWidth : pageWidth * 2}px`,
+                  height: `${pageHeight}px`,
+                }}
+                className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2"
+              >
+                <RibbonBookmark
+                  theme={settings.theme}
+                  bookmark={bookmark}
+                  isPinnedHere={isBookmarkPinnedHere}
+                  dropZoneRef={bookSurfaceRef}
+                  onPinHere={handlePinBookmarkHere}
+                  onUnpin={handleUnpinBookmark}
+                  onJumpToBookmark={handleJumpToBookmark}
+                />
+              </div>
             </div>
           </main>
 
@@ -1497,8 +1764,27 @@ export function BookReaderPage() {
         </div>
       )}
 
+      {/* ==================== BOOKMARK CLIP / UNPIN TOAST ==================== */}
+      {bookmarkToast && (
+        <div
+          style={{
+            backgroundColor: palette.popoverBg,
+            borderColor: '#9B2935',
+            color: palette.paperText,
+          }}
+          className={`animate-popover-in fixed left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border px-4 py-2 font-sans text-xs font-medium shadow-[0_12px_32px_rgba(0,0,0,0.28)] backdrop-blur-md ${
+            isFlipLayout ? 'bottom-16' : 'bottom-6'
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="mr-1.5 text-[#9B2935]">❦</span>
+          {bookmarkToast}
+        </div>
+      )}
+
       {/* ==================== RESUME READING FLOATING PROMPT ==================== */}
-      {resumePrompt && (
+      {resumePrompt && !bookmark?.pinned && (
         <div
           style={{
             backgroundColor: palette.popoverBg,

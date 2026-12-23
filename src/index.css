@@ -207,6 +207,27 @@ sup[data-footnote-ref='true']:hover {
   animation: pageFade 220ms ease-out;
 }
 
+/* Smooth springy clip-in bounce when Victorian ribbon bookmark locks onto a page */
+@keyframes bookmarkClipIn {
+  0% {
+    transform: translateY(-18px) scaleY(0.86);
+  }
+  60% {
+    transform: translateY(5px) scaleY(1.04);
+  }
+  82% {
+    transform: translateY(-2px) scaleY(0.99);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.animate-bookmark-clip {
+  transform-origin: top center;
+  animation: bookmarkClipIn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Ultra-thin subtle scrollbar for bespoke vintage panels */
 .thin-scroll {
   scrollbar-width: thin;
