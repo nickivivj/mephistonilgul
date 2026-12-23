@@ -31,22 +31,22 @@ export function formatDate(
   }).format(date);
 }
 
-export function stripHtml(html: string): string {
-  return html
+export function stripHtml(html?: string | null): string {
+  return (html ?? '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-export function estimateReadingMinutes(html: string): number {
+export function estimateReadingMinutes(html?: string | null): number {
   const text = stripHtml(html);
   if (!text) return 1;
   const words = text.split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 220));
 }
 
-export function formatReadingTime(html: string): string {
+export function formatReadingTime(html?: string | null): string {
   const mins = estimateReadingMinutes(html);
   return `${mins} phút đọc`;
 }

@@ -195,6 +195,11 @@ export function HomePage() {
     }
   };
 
+  const handleSelectBook = (book: Book) => {
+    if (!book?.slug) return;
+    navigate(`/book/${book.slug}`);
+  };
+
   const handleOpenNotice = (noteIndex: number) => {
     setSelectedNoticeIdx(noteIndex);
     setActiveZone('notices');
@@ -301,11 +306,7 @@ export function HomePage() {
             onSelectZone={handleSelectZone}
             onFocusShelfTier={setFocusedShelfTier}
             onToggleBgm={toggleBgm}
-            onOpenBook={(book) => {
-              if (book.slug) {
-                navigate(`/book/${book.slug}`);
-              }
-            }}
+            onOpenBook={handleSelectBook}
             onOpenNotice={handleOpenNotice}
             onSelectOc={handleSelectOc}
             onWebGLFallback={() => setDisplayMode('catalog2d')}

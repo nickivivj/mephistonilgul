@@ -49,8 +49,8 @@ interface FlipBookViewProps {
   onPageFlipSound?: () => void;
 }
 
-function escapeHtml(text: string): string {
-  return text
+function escapeHtml(text?: string | null): string {
+  return (text ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');

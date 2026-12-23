@@ -88,7 +88,7 @@ class WebGLErrorBoundary extends Component<
 const VICTORIAN_SPINES = ['#2B4236', '#5A2226', '#4A3120', '#243447', '#6E5332'];
 
 function getTypedBookDimensions(book: Book) {
-  const base = getBookDimensions(book.id, book.content.length);
+  const base = getBookDimensions(book.id, (book.content ?? '').length);
   const variation = (base.height - 1.34) / 0.24;
 
   if (book.type === 'long') {
@@ -1419,12 +1419,12 @@ function RoomBook3D({
           onClick={(e: ThreeEvent<MouseEvent>) => {
             e.stopPropagation();
             if (e.delta > 5) return;
-            if (book.slug) {
-              hoveredRef.current = false;
-              setHovered(false);
-              document.body.style.cursor = 'auto';
-              onOpenBook(book);
-            }
+            if (!book?.slug) return;
+            hoveredRef.current = false;
+            setHovered(false);
+            document.body.style.cursor = 'auto';
+            // Defer navigation by 1 tick so R3F finishes dispatching the WebGL pointer event before Canvas unmounts
+            window.setTimeout(() => onOpenBook(book), 0);
           }}
         >
           <boxGeometry args={[dims.width, dims.height, dims.depth]} />

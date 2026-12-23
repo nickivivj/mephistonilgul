@@ -69,8 +69,8 @@ interface SavedReadingPosition {
   updatedAt: number;
 }
 
-function escapeHtml(text: string): string {
-  return text
+function escapeHtml(text?: string | null): string {
+  return (text ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
@@ -375,8 +375,8 @@ export function BookReaderPage() {
         id: 'fallback-ch-1',
         title: 'Chương 1',
         order: 1,
-        content: book.content,
-        footnotes: book.footnotes,
+        content: book.content ?? '',
+        footnotes: book.footnotes ?? [],
         status: 'published',
         createdAt: book.createdAt,
       },
@@ -390,21 +390,25 @@ export function BookReaderPage() {
   // Content & Footnotes for Scroll / Zen Mode
   const { scrollBodyHtml, scrollFootnotes } = useMemo(() => {
     if (!book) return { scrollBodyHtml: '', scrollFootnotes: [] as Footnote[] };
+    const safeBookContent = book.content ?? '';
+    const safeBookFootnotes = book.footnotes ?? [];
     if (book.type !== 'long') {
+      const ch0Content = chapters[0]?.content ?? '';
+      const ch0Footnotes = chapters[0]?.footnotes ?? [];
       const bodySource =
-        chapters.length === 1 && chapters[0].content.trim()
-          ? chapters[0].content
-          : book.content;
+        chapters.length === 1 && ch0Content.trim()
+          ? ch0Content
+          : safeBookContent;
       const storyFootnotes =
-        chapters.length === 1 && chapters[0].footnotes.length > 0
-          ? chapters[0].footnotes
-          : book.footnotes;
+        chapters.length === 1 && ch0Footnotes.length > 0
+          ? ch0Footnotes
+          : safeBookFootnotes;
       return { scrollBodyHtml: bodySource, scrollFootnotes: storyFootnotes };
     }
     const ch = currentScrollChapter;
     return {
-      scrollBodyHtml: ch?.content ?? book.content,
-      scrollFootnotes: ch?.footnotes ?? book.footnotes,
+      scrollBodyHtml: ch?.content ?? safeBookContent,
+      scrollFootnotes: ch?.footnotes ?? safeBookFootnotes,
     };
   }, [book, chapters, currentScrollChapter]);
 
@@ -632,11 +636,11 @@ export function BookReaderPage() {
         displayPageNumber: startDisplayNum,
       });
 
-      const scopedBody = ch.content.replace(
+      const scopedBody = (ch?.content ?? '').replace(
         /data-footnote-id="([^"]+)"/g,
         `data-footnote-id="${ch.id}__$1"`
       );
-      ch.footnotes.forEach((fn) => {
+      (ch?.footnotes ?? []).forEach((fn) => {
         mergedFootnotes.push({
           ...fn,
           id: `${ch.id}__${fn.id}`,
@@ -999,6 +1003,42 @@ export function BookReaderPage() {
     }
   }, [book]);
 
+  // MUST stay above all early returns to satisfy React's Rules of Hooks
+  const isBookmarkPinnedHere = useMemo(() => {
+    if (!bookmark?.pinned) return false;
+    if (layoutMode === 'flipbook') {
+      if (bookmark.mode !== 'flipbook') return false;
+      if (isMobile) {
+        return bookmark.page === currentPageIndex;
+      }
+      // On desktop 2-page spread, consider pinned if bookmark falls on either visible page
+      if (isLongBook) {
+        if (bookmark.page === 0) return currentPageIndex === 0;
+        if (currentPageIndex === 0) return false;
+        return (
+          Math.floor((bookmark.page - 1) / 2) ===
+          Math.floor((currentPageIndex - 1) / 2)
+        );
+      }
+      return Math.floor(bookmark.page / 2) === Math.floor(currentPageIndex / 2);
+    }
+
+    // Scroll mode: same chapter & close to bookmarked scrollY
+    if (bookmark.mode !== 'scroll') return false;
+    if (isLongBook && bookmark.chapterId !== currentScrollChapter?.id) {
+      return false;
+    }
+    return Math.abs(currentScrollY - bookmark.scrollY) <= 180;
+  }, [
+    bookmark,
+    layoutMode,
+    isMobile,
+    isLongBook,
+    currentPageIndex,
+    currentScrollChapter?.id,
+    currentScrollY,
+  ]);
+
   if (loading) {
     return (
       <div
@@ -1165,41 +1205,6 @@ export function BookReaderPage() {
       </div>
     );
   }
-
-  const isBookmarkPinnedHere = useMemo(() => {
-    if (!bookmark?.pinned) return false;
-    if (layoutMode === 'flipbook') {
-      if (bookmark.mode !== 'flipbook') return false;
-      if (isMobile) {
-        return bookmark.page === currentPageIndex;
-      }
-      // On desktop 2-page spread, consider pinned if bookmark falls on either visible page
-      if (isLongBook) {
-        if (bookmark.page === 0) return currentPageIndex === 0;
-        if (currentPageIndex === 0) return false;
-        return (
-          Math.floor((bookmark.page - 1) / 2) ===
-          Math.floor((currentPageIndex - 1) / 2)
-        );
-      }
-      return Math.floor(bookmark.page / 2) === Math.floor(currentPageIndex / 2);
-    }
-
-    // Scroll mode: same chapter & close to bookmarked scrollY
-    if (bookmark.mode !== 'scroll') return false;
-    if (isLongBook && bookmark.chapterId !== currentScrollChapter?.id) {
-      return false;
-    }
-    return Math.abs(currentScrollY - bookmark.scrollY) <= 180;
-  }, [
-    bookmark,
-    layoutMode,
-    isMobile,
-    isLongBook,
-    currentPageIndex,
-    currentScrollChapter?.id,
-    currentScrollY,
-  ]);
 
   const handlePinBookmarkHere = () => {
     if (!slug) return;
