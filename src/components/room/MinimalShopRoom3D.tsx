@@ -41,7 +41,10 @@ import {
   getPersianRugTexture,
   getPinnedParchmentSheetTexture,
   getScorchedChemTableTexture,
+  getSoftLightHaloTexture,
   getSoftPaperShadowTexture,
+  getSoftSteamPuffTexture,
+  getVictorianGalleryArtworkTexture,
   getVictorianNewspaperTexture,
   getVictorianOcPortraitTexture,
   getViolinFHoleTexture,
@@ -316,26 +319,51 @@ function ZoneHoverTag({
  */
 function VictorianFireplace({ position }: { position: [number, number, number] }) {
   const fireLightRef = useRef<THREE.PointLight>(null);
+  const fireHaloRef = useRef<THREE.Sprite>(null);
   const flamesGroupRef = useRef<THREE.Group>(null);
+  const candleLeftRef = useRef<THREE.Mesh>(null);
+  const candleRightRef = useRef<THREE.Mesh>(null);
   const marble = useMemo(() => getMarbleTextures(), []);
   const walnut = useMemo(() => getWalnutPbrTextures(), []);
   const paintingTex = useMemo(() => getLondonOilPaintingTexture(), []);
+  const haloTex = useMemo(() => getSoftLightHaloTexture(), []);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    const flicker =
+      Math.sin(t * 6.8) * 0.62 +
+      Math.sin(t * 14.3 + 1.3) * 0.36 +
+      Math.sin(t * 2.7 + 0.4) * 0.48;
+
     if (fireLightRef.current) {
-      // Natural warm hearth fire flicker via layered sine harmonics
-      const flicker =
-        Math.sin(t * 7.2) * 0.65 +
-        Math.sin(t * 13.7 + 1.3) * 0.35 +
-        Math.sin(t * 3.1) * 0.45;
-      fireLightRef.current.intensity = 12.8 + flicker * 1.65;
+      // Natural breathing hearth firelight (intensity + subtle organic position drift)
+      fireLightRef.current.intensity = 13.4 + flicker * 1.9;
+      fireLightRef.current.position.set(
+        Math.sin(t * 4.3) * 0.035,
+        0.48 + Math.sin(t * 5.9 + 0.7) * 0.025,
+        0.42 + Math.cos(t * 3.7) * 0.02
+      );
+    }
+    if (fireHaloRef.current) {
+      const haloScale = 1.08 + flicker * 0.09;
+      fireHaloRef.current.scale.set(haloScale * 1.15, haloScale, 1);
     }
     if (flamesGroupRef.current) {
       flamesGroupRef.current.children.forEach((child, idx) => {
-        const s = 0.88 + Math.sin(t * (8.5 + idx * 1.9) + idx) * 0.16;
+        const s = 0.88 + Math.sin(t * (8.5 + idx * 1.9) + idx) * 0.17;
         child.scale.set(1, s, 1);
       });
+    }
+    // Gentle independent breathing flicker on both mantel candlestick flames
+    if (candleLeftRef.current) {
+      const c1 = 0.92 + Math.sin(t * 9.4) * 0.12 + Math.sin(t * 16.1) * 0.06;
+      candleLeftRef.current.scale.set(1, c1, 1);
+      candleLeftRef.current.rotation.z = Math.sin(t * 4.8) * 0.08;
+    }
+    if (candleRightRef.current) {
+      const c2 = 0.92 + Math.sin(t * 8.7 + 2.1) * 0.12 + Math.sin(t * 15.2 + 0.9) * 0.06;
+      candleRightRef.current.scale.set(1, c2, 1);
+      candleRightRef.current.rotation.z = Math.sin(t * 5.2 + 1.4) * 0.08;
     }
   });
 
@@ -452,7 +480,10 @@ function VictorianFireplace({ position }: { position: [number, number, number] }
             <cylinderGeometry args={[0.018, 0.018, 0.12, 12]} />
             <meshStandardMaterial color="#EFE3C6" roughness={0.85} />
           </mesh>
-          <mesh position={[0, 0.34, 0]}>
+          <mesh
+            ref={i === 0 ? candleLeftRef : candleRightRef}
+            position={[0, 0.34, 0]}
+          >
             <coneGeometry args={[0.014, 0.045, 10]} />
             <meshStandardMaterial
               color="#FFE2A0"
@@ -461,6 +492,17 @@ function VictorianFireplace({ position }: { position: [number, number, number] }
               toneMapped={false}
             />
           </mesh>
+          {/* Soft Additive Candlelight Halo */}
+          <sprite position={[0, 0.35, 0]} scale={[0.24, 0.24, 1]}>
+            <spriteMaterial
+              map={haloTex}
+              color="#FFBE6B"
+              transparent
+              opacity={0.48}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </sprite>
         </group>
       ))}
 
@@ -649,14 +691,26 @@ function VictorianFireplace({ position }: { position: [number, number, number] }
         </mesh>
       </group>
 
+      {/* Soft Pulsing Additive Hearth Fire Bloom Halo */}
+      <sprite ref={fireHaloRef} position={[0, 0.36, 0.16]} scale={[1.22, 1.05, 1]}>
+        <spriteMaterial
+          map={haloTex}
+          color="#FF9E44"
+          transparent
+          opacity={0.34}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </sprite>
+
       {/* Primary Shadow-Casting Warm Firelight (single 512x512 shadow caster for 60 FPS) */}
       <pointLight
         ref={fireLightRef}
         position={[0, 0.48, 0.42]}
-        intensity={13}
-        distance={11}
+        intensity={13.4}
+        distance={11.5}
         decay={2}
-        color="#FF9F4A"
+        color="#FF9E44"
         castShadow
         shadow-mapSize={[512, 512]}
         shadow-bias={-0.0008}
@@ -1188,18 +1242,18 @@ function BritishSashWindow({ position }: { position: [number, number, number] })
         );
       })}
 
-      {/* Cool Grey-Blue London Mist Rim Light Contrasting with Warm Hearth & Lamp */}
+      {/* Cool Grey-Blue London Rain Rim Light (#7E9BB8) Contrasting with Warm Hearth & Sconce */}
       <directionalLight
         position={[3.2, 1.8, 0.2]}
-        intensity={1.25}
-        color="#8DA6BF"
+        intensity={1.32}
+        color="#7E9BB8"
       />
       <pointLight
         position={[-0.45, 0.3, 0]}
-        intensity={4.2}
-        distance={8.2}
+        intensity={4.5}
+        distance={8.6}
         decay={2}
-        color="#819BB6"
+        color="#7E9BB8"
       />
     </group>
   );
@@ -1519,6 +1573,8 @@ function BrassWallSconce({
   position: [number, number, number];
   rotationY?: number;
 }) {
+  const haloTex = useMemo(() => getSoftLightHaloTexture(), []);
+
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       {/* Ornate Oval Brass Wall Backplate */}
@@ -1556,14 +1612,124 @@ function BrassWallSconce({
           toneMapped={false}
         />
       </mesh>
+      {/* Soft Cinematic Warm Gaslamp Glow Halo */}
+      <sprite position={[0, 0.11, 0.19]} scale={[0.62, 0.62, 1]}>
+        <spriteMaterial
+          map={haloTex}
+          color="#FFB65C"
+          transparent
+          opacity={0.42}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </sprite>
       {/* Warm Unshadowed Corner Fill Light (Wider Soft Spread onto Damask Wall & Leather Trunk) */}
       <pointLight
         position={[0, 0.02, 0.36]}
         intensity={6.6}
         distance={6.8}
         decay={1.8}
-        color="#FFC67D"
+        color="#FFAE58"
       />
+    </group>
+  );
+}
+
+/**
+ * Wispy Animated Steam Rising Gently from the Hot Porcelain Teacup on the Tea Table
+ */
+function TeacupSteam3D({ position }: { position: [number, number, number] }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const steamTex = useMemo(() => getSoftSteamPuffTexture(), []);
+  const puffs = useMemo(
+    () => [
+      { phase: 0.0, sway: 0.018, speed: 0.26 },
+      { phase: 0.22, sway: -0.022, speed: 0.24 },
+      { phase: 0.45, sway: 0.015, speed: 0.28 },
+      { phase: 0.68, sway: -0.016, speed: 0.25 },
+      { phase: 0.86, sway: 0.02, speed: 0.27 },
+    ],
+    []
+  );
+
+  useFrame((state) => {
+    if (!groupRef.current) return;
+    const t = state.clock.elapsedTime;
+    groupRef.current.children.forEach((child, idx) => {
+      const cfg = puffs[idx];
+      if (!cfg) return;
+      const p = (t * cfg.speed + cfg.phase) % 1;
+      child.position.y = p * 0.34;
+      child.position.x = Math.sin(p * Math.PI * 2 + idx) * cfg.sway * (0.4 + p);
+      child.position.z = Math.cos(p * Math.PI * 1.5 + idx) * cfg.sway * 0.6 * p;
+      const s = 0.045 + p * 0.11;
+      child.scale.set(s, s * 1.25, 1);
+      const mat = (child as THREE.Sprite).material as THREE.SpriteMaterial;
+      // Smooth fade-in then graceful dissolve
+      mat.opacity = Math.sin(p * Math.PI) * 0.26;
+    });
+  });
+
+  return (
+    <group ref={groupRef} position={position}>
+      {puffs.map((_, idx) => (
+        <sprite key={idx}>
+          <spriteMaterial
+            map={steamTex}
+            color="#F2E8D5"
+            transparent
+            opacity={0.18}
+            depthWrite={false}
+          />
+        </sprite>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Classic Dark-Framed Victorian Gallery Portrait / Engraving for Museum Wall Depth
+ */
+function VictorianWallPicture3D({
+  position,
+  rotationY = Math.PI,
+  size = [0.46, 0.58],
+  variant = 0,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  size?: [number, number];
+  variant?: number;
+}) {
+  const [w, h] = size;
+  const artTex = useMemo(
+    () => getVictorianGalleryArtworkTexture(variant),
+    [variant]
+  );
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Outer Dark Carved Walnut & Aged Brass Frame */}
+      <mesh receiveShadow>
+        <boxGeometry args={[w, h, 0.032]} />
+        <meshStandardMaterial color="#2C1D14" roughness={0.68} metalness={0.08} />
+      </mesh>
+      {/* Inner Antique Gilt Brass Fillet Trim */}
+      <mesh position={[0, 0, 0.012]}>
+        <boxGeometry args={[w - 0.048, h - 0.048, 0.014]} />
+        <meshStandardMaterial color="#A8864A" roughness={0.42} metalness={0.68} />
+      </mesh>
+      {/* Dark Moody Artwork Canvas */}
+      <mesh position={[0, 0, 0.022]}>
+        <planeGeometry args={[w - 0.072, h - 0.072]} />
+        <meshStandardMaterial
+          map={artTex}
+          roughness={0.78}
+          metalness={0.04}
+          polygonOffset
+          polygonOffsetFactor={-1}
+        />
+      </mesh>
     </group>
   );
 }
@@ -3143,6 +3309,7 @@ function BakerStreetVictorianRoom({
   const persianRug = useMemo(() => getPersianRugTexture(), []);
   const entranceRunner = useMemo(() => getEntranceRunnerRugTexture(), []);
   const vrBulletHoles = useMemo(() => getVRBulletHolesTexture(), []);
+  const lightHaloTex = useMemo(() => getSoftLightHaloTexture(), []);
   const newspaperTex = useMemo(() => getVictorianNewspaperTexture(), []);
   const journalTex = useMemo(() => getLeatherJournalTexture(), []);
 
@@ -3435,9 +3602,9 @@ function BakerStreetVictorianRoom({
       {/* High-Detail 3D Victorian 221B Entrance Door flush with inner wall face & proud relief */}
       <VictorianEntranceDoor position={[-0.4, 0, 3.87]} rotationY={Math.PI} />
 
-      {/* Iconic Bullet-Pocked "V R" (Victoria Regina) on Green Damask Wall Opposite the Fireplace */}
+      {/* Iconic Cursive Bullet-Pocked "VR" (Victoria Regina) on Green Damask Wall Opposite the Fireplace */}
       <mesh position={[1.78, 1.98, 3.855]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[1.14, 0.57]} />
+        <planeGeometry args={[0.92, 0.46]} />
         <meshStandardMaterial
           map={vrBulletHoles}
           transparent
@@ -3447,6 +3614,32 @@ function BakerStreetVictorianRoom({
           polygonOffsetFactor={-2}
         />
       </mesh>
+
+      {/* Classic Dark Victorian Museum Gallery Frames Around the Sconce & VR Wall */}
+      <VictorianWallPicture3D
+        position={[-2.35, 2.26, 3.855]}
+        rotationY={Math.PI}
+        size={[0.48, 0.6]}
+        variant={0}
+      />
+      <VictorianWallPicture3D
+        position={[0.82, 2.18, 3.855]}
+        rotationY={Math.PI}
+        size={[0.46, 0.56]}
+        variant={1}
+      />
+      <VictorianWallPicture3D
+        position={[2.76, 2.12, 3.855]}
+        rotationY={Math.PI}
+        size={[0.44, 0.54]}
+        variant={2}
+      />
+      <VictorianWallPicture3D
+        position={[0.82, 1.54, 3.855]}
+        rotationY={Math.PI}
+        size={[0.34, 0.42]}
+        variant={0}
+      />
 
       {/* Entrance Corner (Right of Door): Coat Rack + Warm Wall Sconce + Vintage Leather Trunk + Low Sideboard + Floor Books */}
       <VictorianCoatRack position={[-1.78, 0.01, 3.38]} />
@@ -3552,11 +3745,12 @@ function BakerStreetVictorianRoom({
         </group>
         {/* Violin Bow Resting Cleanly Across the Tea Table Beside the Magnifying Glass */}
         <SherlockViolinBow position={[0.02, 0.56, 0.06]} rotationY={-0.36} />
-        {/* Porcelain Teacup */}
+        {/* Porcelain Teacup + Rising Wispy Hot Tea Steam */}
         <mesh position={[0.17, 0.59, 0.11]}>
           <cylinderGeometry args={[0.038, 0.03, 0.062, 14]} />
           <meshStandardMaterial color="#EFE7D5" roughness={0.3} metalness={0.05} />
         </mesh>
+        <TeacupSteam3D position={[0.17, 0.625, 0.11]} />
       </group>
 
       {/* Antique World Globe & Grandfather Clock */}
@@ -3857,11 +4051,22 @@ function BakerStreetVictorianRoom({
           </mesh>
           <pointLight
             position={[0.06, 0.28, 0.08]}
-            intensity={6.2}
-            distance={5.5}
+            intensity={6.4}
+            distance={5.6}
             decay={2}
             color="#FFB86B"
           />
+          {/* Soft Glowing Emerald-Warm Halo around Banker's Lamp Shade */}
+          <sprite position={[0.04, 0.34, 0.06]} scale={[0.58, 0.44, 1]}>
+            <spriteMaterial
+              map={lightHaloTex}
+              color="#7ED6A4"
+              transparent
+              opacity={0.34}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </sprite>
         </group>
 
         {/* Open Leather-Bound In-Progress Journal */}
@@ -4176,12 +4381,12 @@ export function MinimalShopRoom3D({
         </Canvas>
       </WebGLErrorBoundary>
 
-      {/* Zero-GPU-Cost Subtle Cinematic Film Vignette Overlay */}
+      {/* Zero-GPU-Cost Cinematic Film 4-Corner Vignette Overlay */}
       <div
         className="pointer-events-none fixed inset-0 z-10"
         style={{
           background:
-            'radial-gradient(ellipse at center, transparent 58%, rgba(10, 7, 5, 0.42) 100%)',
+            'radial-gradient(ellipse at center, transparent 48%, rgba(12, 8, 6, 0.32) 78%, rgba(7, 5, 4, 0.68) 100%)',
         }}
       />
     </div>

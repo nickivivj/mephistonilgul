@@ -22,10 +22,13 @@ let cachedParchmentNotice: THREE.CanvasTexture | null = null;
 let cachedSoftPaperShadow: THREE.CanvasTexture | null = null;
 let cachedNewspaper: THREE.CanvasTexture | null = null;
 let cachedVRBulletHoles: THREE.CanvasTexture | null = null;
+let cachedSoftLightHalo: THREE.CanvasTexture | null = null;
+let cachedSoftSteamPuff: THREE.CanvasTexture | null = null;
 let cachedScorchedChemTable: THREE.CanvasTexture | null = null;
 let cachedEntranceRunner: THREE.CanvasTexture | null = null;
 let cachedViolinFholes: THREE.CanvasTexture | null = null;
 let cachedLeatherJournal: THREE.CanvasTexture | null = null;
+const galleryArtCache = new Map<number, THREE.CanvasTexture>();
 const brassPlaqueCache = new Map<string, THREE.CanvasTexture>();
 const ocFrameCache = new Map<string, THREE.CanvasTexture>();
 const pinnedParchmentCache = new Map<string, THREE.CanvasTexture>();
@@ -1358,8 +1361,9 @@ export function getVictorianNewspaperTexture(): THREE.CanvasTexture {
 }
 
 /**
- * 18. Iconic 221B Bullet-Pock "V R" (Victoria Regina) Wall Decal (512x256, Transparent)
- * Deep bullet holes, chipped pale plaster craters, radial hairline cracks & gunpowder soot halos
+ * 18. Authentic Museum-Style Cursive "VR" (Victoria Regina) Bullet Holes Decal (512x256, Transparent)
+ * Flowing slanted Victorian handwritten calligraphy (no dot), tiny jittered revolver holes (1/2 - 1/3 size),
+ * deep dark centers with soft feathered pale-ivory chipped plaster & whisper-light gunpowder soot
  */
 export function getVRBulletHolesTexture(): THREE.CanvasTexture {
   if (cachedVRBulletHoles) return cachedVRBulletHoles;
@@ -1372,110 +1376,118 @@ export function getVRBulletHolesTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, w, h);
 
-  // Curated bullet coordinates spelling classic "V" (left) and "R" (right)
-  const holes: Array<[number, number, number]> = [
-    // Letter 'V' (left arm descending -> apex -> right arm ascending)
-    [82, 46, 7.2],
-    [94, 72, 6.5],
-    [108, 98, 7.0],
-    [122, 126, 6.8],
-    [136, 154, 6.6],
-    [150, 182, 7.2],
-    [164, 208, 7.8], // apex
-    [178, 180, 6.8],
-    [192, 152, 6.5],
-    [206, 124, 7.0],
-    [220, 96, 6.6],
-    [234, 70, 6.8],
-    [246, 46, 7.2],
-
-    // Period between V. and R.
-    [268, 206, 5.4],
-
-    // Letter 'R' — vertical spine
-    [306, 46, 7.2],
-    [306, 74, 6.6],
-    [306, 102, 7.0],
-    [306, 130, 6.8],
-    [306, 158, 6.5],
-    [306, 184, 6.8],
-    [306, 208, 7.4],
-
-    // Letter 'R' — upper bowl
-    [336, 46, 6.8],
-    [366, 48, 6.6],
-    [392, 60, 7.0],
-    [402, 84, 6.8],
-    [392, 108, 6.6],
-    [366, 122, 7.0],
-    [336, 126, 6.6],
-
-    // Letter 'R' — diagonal kick leg
-    [354, 146, 6.8],
-    [374, 168, 7.0],
-    [394, 188, 6.8],
-    [414, 208, 7.5],
-  ];
-
-  let seed = 1887;
+  let seed = 1891;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
 
-  for (const [bx, by, r] of holes) {
-    // 1. Soft gunpowder smoke / soot halo
-    const soot = ctx.createRadialGradient(bx, by, r * 0.5, bx, by, r * 3.1);
-    soot.addColorStop(0, 'rgba(12, 9, 7, 0.56)');
-    soot.addColorStop(0.55, 'rgba(18, 14, 11, 0.24)');
+  // Helper: sample points along a cubic Bezier curve to form natural handwritten cursive strokes
+  const sampleCubic = (
+    p0: [number, number],
+    p1: [number, number],
+    p2: [number, number],
+    p3: [number, number],
+    count: number
+  ): Array<[number, number]> => {
+    const out: Array<[number, number]> = [];
+    for (let i = 0; i < count; i += 1) {
+      const t = count === 1 ? 0 : i / (count - 1);
+      const mt = 1 - t;
+      const x =
+        mt * mt * mt * p0[0] +
+        3 * mt * mt * t * p1[0] +
+        3 * mt * t * t * p2[0] +
+        t * t * t * p3[0];
+      const y =
+        mt * mt * mt * p0[1] +
+        3 * mt * mt * t * p1[1] +
+        3 * mt * t * t * p2[1] +
+        t * t * t * p3[1];
+      out.push([x, y]);
+    }
+    return out;
+  };
+
+  // Cursive slanted Victorian "V" & "R" (no period, graceful calligraphic flourishes)
+  const strokePoints: Array<[number, number]> = [
+    // Cursive 'V': small entry curl -> graceful slanted left downstroke into curved bottom bowl
+    ...sampleCubic([76, 78], [94, 52], [114, 54], [122, 92], 5),
+    ...sampleCubic([122, 92], [132, 138], [136, 184], [148, 204], 8).slice(1),
+    // Cursive 'V': sweeping curved right upstroke flaring outward into delicate top hook
+    ...sampleCubic([148, 204], [166, 198], [198, 134], [234, 62], 10).slice(1),
+    ...sampleCubic([234, 62], [244, 48], [254, 46], [262, 54], 3).slice(1),
+
+    // Cursive 'R': slanted main spine with small calligraphic base serif hook
+    ...sampleCubic([296, 68], [284, 114], [272, 162], [258, 202], 9),
+    ...sampleCubic([258, 202], [252, 210], [244, 208], [238, 202], 2).slice(1),
+    // Cursive 'R': flowing curved upper loop starting with Victorian entry flourish
+    ...sampleCubic([274, 74], [304, 48], [374, 42], [386, 78], 8),
+    ...sampleCubic([386, 78], [394, 108], [344, 132], [288, 134], 8).slice(1),
+    // Cursive 'R': sweeping curved leg ending in an upward calligraphic tail
+    ...sampleCubic([314, 134], [336, 152], [358, 186], [392, 202], 7).slice(1),
+    ...sampleCubic([392, 202], [408, 206], [422, 198], [430, 186], 3).slice(1),
+  ];
+
+  for (const [rawX, rawY] of strokePoints) {
+    // Organic revolver scatter jitter (position, radius & darkness vary naturally)
+    const bx = rawX + (rand() - 0.5) * 5.2;
+    const by = rawY + (rand() - 0.5) * 5.2;
+    const r = 1.9 + rand() * 1.45; // tiny realistic bullet pocks (1/2 - 1/3 old size)
+    const intensity = 0.72 + rand() * 0.28;
+
+    // 1. Whisper-soft gunpowder smudge
+    const soot = ctx.createRadialGradient(bx, by, r * 0.4, bx, by, r * 3.4);
+    soot.addColorStop(0, `rgba(14, 10, 8, ${(0.28 * intensity).toFixed(2)})`);
+    soot.addColorStop(0.6, `rgba(18, 14, 11, ${(0.1 * intensity).toFixed(2)})`);
     soot.addColorStop(1, 'rgba(18, 14, 11, 0)');
     ctx.fillStyle = soot;
     ctx.beginPath();
-    ctx.arc(bx, by, r * 3.1, 0, Math.PI * 2);
+    ctx.arc(bx, by, r * 3.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Hairline radial plaster cracks
-    const crackCount = 3 + Math.floor(rand() * 3);
-    ctx.strokeStyle = 'rgba(20, 15, 11, 0.55)';
-    ctx.lineWidth = 1.1;
-    for (let c = 0; c < crackCount; c += 1) {
-      const ang = rand() * Math.PI * 2;
-      const len = r * (1.8 + rand() * 1.9);
-      const midX = bx + Math.cos(ang + 0.14) * (len * 0.55);
-      const midY = by + Math.sin(ang + 0.14) * (len * 0.55);
-      ctx.beginPath();
-      ctx.moveTo(bx + Math.cos(ang) * r * 0.7, by + Math.sin(ang) * r * 0.7);
-      ctx.lineTo(midX, midY);
-      ctx.lineTo(bx + Math.cos(ang) * len, by + Math.sin(ang) * len);
-      ctx.stroke();
+    // 2. Soft feathered pale greyish-ivory/tan chipped plaster aura (no hard thick rim!)
+    const chipRad = r * (2.0 + rand() * 0.9);
+    const chip = ctx.createRadialGradient(
+      bx + (rand() - 0.5) * 1.2,
+      by + (rand() - 0.5) * 1.2,
+      r * 0.55,
+      bx,
+      by,
+      chipRad
+    );
+    chip.addColorStop(0, `rgba(196, 186, 166, ${(0.56 * intensity).toFixed(2)})`);
+    chip.addColorStop(0.55, `rgba(164, 150, 130, ${(0.26 * intensity).toFixed(2)})`);
+    chip.addColorStop(1, 'rgba(140, 126, 108, 0)');
+    ctx.fillStyle = chip;
+    ctx.beginPath();
+    ctx.arc(bx, by, chipRad, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Occasional micro-thin hairline plaster fracture
+    if (rand() > 0.35) {
+      const cracks = 1 + Math.floor(rand() * 2);
+      ctx.strokeStyle = `rgba(22, 17, 13, ${(0.38 * intensity).toFixed(2)})`;
+      ctx.lineWidth = 0.75;
+      for (let c = 0; c < cracks; c += 1) {
+        const ang = rand() * Math.PI * 2;
+        const len = r * (2.1 + rand() * 2.2);
+        ctx.beginPath();
+        ctx.moveTo(bx + Math.cos(ang) * r * 0.7, by + Math.sin(ang) * r * 0.7);
+        ctx.lineTo(bx + Math.cos(ang) * len, by + Math.sin(ang) * len);
+        ctx.stroke();
+      }
     }
 
-    // 3. Irregular chipped pale plaster rim
-    ctx.fillStyle = 'rgba(188, 177, 158, 0.78)';
+    // 4. Deep dark pinpoint bullet cavity (slightly irregular ellipse)
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(rand() * Math.PI);
+    ctx.fillStyle = `rgba(7, 5, 4, ${(0.88 + rand() * 0.12).toFixed(2)})`;
     ctx.beginPath();
-    const pts = 9;
-    for (let p = 0; p < pts; p += 1) {
-      const a = (p / pts) * Math.PI * 2;
-      const rad = r * (1.28 + rand() * 0.44);
-      const px = bx + Math.cos(a) * rad;
-      const py = by + Math.sin(a) * rad;
-      if (p === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
+    ctx.ellipse(0, 0, r * 0.82, r * (0.64 + rand() * 0.24), 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // 4. Inner chipped grey plaster bevel
-    ctx.fillStyle = 'rgba(92, 84, 74, 0.85)';
-    ctx.beginPath();
-    ctx.arc(bx, by, r * 1.08, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 5. Deep pitch-black bullet core cavity
-    ctx.fillStyle = '#070504';
-    ctx.beginPath();
-    ctx.arc(bx + 0.5, by + 0.5, r * 0.78, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.restore();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -1668,5 +1680,205 @@ export function getViolinFHoleTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   cachedViolinFholes = tex;
+  return tex;
+}
+
+/**
+ * 22. Soft Additive Radial Glow Halo (Zero-GPU-Cost Cinematic Bloom Aura for Lamps & Fire)
+ */
+export function getSoftLightHaloTexture(): THREE.CanvasTexture {
+  if (cachedSoftLightHalo) return cachedSoftLightHalo;
+
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const g = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    2,
+    size / 2,
+    size / 2,
+    size / 2
+  );
+  g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+  g.addColorStop(0.22, 'rgba(255, 232, 195, 0.52)');
+  g.addColorStop(0.55, 'rgba(255, 190, 120, 0.16)');
+  g.addColorStop(1, 'rgba(255, 160, 80, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedSoftLightHalo = tex;
+  return tex;
+}
+
+/**
+ * 23. Wispy Translucent Tea Steam Puff Texture
+ */
+export function getSoftSteamPuffTexture(): THREE.CanvasTexture {
+  if (cachedSoftSteamPuff) return cachedSoftSteamPuff;
+
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 58);
+  g.addColorStop(0, 'rgba(246, 240, 226, 0.58)');
+  g.addColorStop(0.45, 'rgba(232, 224, 210, 0.24)');
+  g.addColorStop(1, 'rgba(220, 212, 198, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedSoftSteamPuff = tex;
+  return tex;
+}
+
+/**
+ * 24. Dark Moody Victorian Museum Gallery Portraits & Etchings (3 Variants)
+ */
+export function getVictorianGalleryArtworkTexture(
+  variant: number
+): THREE.CanvasTexture {
+  const existing = galleryArtCache.get(variant);
+  if (existing) return existing;
+
+  const w = 320;
+  const h = 400;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  if (variant === 0) {
+    // Dark Oil Portrait of a Victorian Gentleman (Sepia Chiaroscuro)
+    const bg = ctx.createRadialGradient(160, 160, 20, 160, 200, 230);
+    bg.addColorStop(0, '#3D2E22');
+    bg.addColorStop(0.65, '#211812');
+    bg.addColorStop(1, '#120C09');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Dark coat shoulders
+    ctx.fillStyle = '#14100D';
+    ctx.beginPath();
+    ctx.ellipse(160, 385, 118, 128, 0, Math.PI, 0);
+    ctx.fill();
+    // Crisp ivory Victorian cravat
+    ctx.fillStyle = '#CFC1A2';
+    ctx.beginPath();
+    ctx.moveTo(136, 265);
+    ctx.lineTo(160, 314);
+    ctx.lineTo(184, 265);
+    ctx.closePath();
+    ctx.fill();
+    // Side-lit Victorian face oval
+    const face = ctx.createRadialGradient(148, 170, 8, 160, 180, 62);
+    face.addColorStop(0, '#C8A984');
+    face.addColorStop(0.65, '#8A6B4D');
+    face.addColorStop(1, '#3B2B1E');
+    ctx.fillStyle = face;
+    ctx.beginPath();
+    ctx.ellipse(160, 182, 46, 62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Dark swept hair & mustache silhouette
+    ctx.fillStyle = '#1D1510';
+    ctx.beginPath();
+    ctx.arc(160, 152, 48, Math.PI * 0.98, Math.PI * 2.02);
+    ctx.fill();
+    ctx.fillRect(142, 206, 36, 8);
+  } else if (variant === 1) {
+    // Antique Sepia Engraving: Misty London Bridge & Gaslamps
+    ctx.fillStyle = '#C9B997';
+    ctx.fillRect(0, 0, w, h);
+    // Double matted engraving border
+    ctx.strokeStyle = '#5C4A34';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, w - 48, h - 48);
+    ctx.fillStyle = '#9E8C6D';
+    ctx.fillRect(38, 42, w - 76, 244);
+
+    // Misty sky hatching lines
+    ctx.strokeStyle = 'rgba(46, 35, 24, 0.22)';
+    ctx.lineWidth = 1;
+    for (let y = 46; y < 200; y += 5) {
+      ctx.beginPath();
+      ctx.moveTo(40, y);
+      ctx.lineTo(w - 40, y);
+      ctx.stroke();
+    }
+    // Bridge arches & gothic tower silhouette
+    ctx.fillStyle = '#2A2018';
+    ctx.fillRect(38, 204, w - 76, 82);
+    ctx.fillRect(92, 118, 28, 92);
+    ctx.fillRect(204, 134, 24, 76);
+    ctx.beginPath();
+    ctx.moveTo(92, 118);
+    ctx.lineTo(106, 84);
+    ctx.lineTo(120, 118);
+    ctx.fill();
+    ctx.fillStyle = '#B8A684';
+    for (const ax of [86, 160, 234]) {
+      ctx.beginPath();
+      ctx.arc(ax, 244, 24, Math.PI, 0);
+      ctx.fill();
+    }
+    // Caption plate
+    ctx.fillStyle = '#2B2016';
+    ctx.font = "italic 18px 'Cormorant Garamond', Georgia, serif";
+    ctx.textAlign = 'center';
+    ctx.fillText('Westminster · 1888', w / 2, 326);
+  } else {
+    // Dark Victorian Scientific / Cameo Silhouette Plate
+    ctx.fillStyle = '#221C16';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#9C7E49';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(20, 20, w - 40, h - 40);
+
+    // Oval antique sepia cartouche
+    ctx.fillStyle = '#CDBB97';
+    ctx.beginPath();
+    ctx.ellipse(160, 186, 94, 118, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#4B3A26';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Classic Victorian Profile Silhouette inside Cameo
+    ctx.fillStyle = '#1E1611';
+    ctx.beginPath();
+    ctx.arc(160, 162, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(162, 248, 48, 54, 0, Math.PI, 0);
+    ctx.fill();
+    // Stylized deerstalker brim silhouette
+    ctx.fillRect(114, 144, 92, 10);
+
+    ctx.fillStyle = '#C9B282';
+    ctx.font = "600 14px 'Inter', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText('BAKER ST. STUDY', w / 2, 344);
+  }
+
+  // Aged dark varnish edge vignette on all gallery works
+  const vig = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, 230);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(12, 8, 5, 0.45)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+
+  const tex = makeTex(canvas, true, 1, 1);
+  galleryArtCache.set(variant, tex);
   return tex;
 }
