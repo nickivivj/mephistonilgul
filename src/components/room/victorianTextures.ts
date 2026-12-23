@@ -20,6 +20,7 @@ let cachedOilPainting: THREE.CanvasTexture | null = null;
 let cachedLondonNightSky: THREE.CanvasTexture | null = null;
 let cachedParchmentNotice: THREE.CanvasTexture | null = null;
 let cachedSoftPaperShadow: THREE.CanvasTexture | null = null;
+let cachedNewspaper: THREE.CanvasTexture | null = null;
 let cachedLeatherJournal: THREE.CanvasTexture | null = null;
 const brassPlaqueCache = new Map<string, THREE.CanvasTexture>();
 const ocFrameCache = new Map<string, THREE.CanvasTexture>();
@@ -608,7 +609,7 @@ export function getAntiqueGlobeTexture(): THREE.CanvasTexture {
 }
 
 /**
- * 9. Victorian Grandfather Clock Roman Numeral Dial
+ * 9. Victorian Grandfather Clock Circular Ivory Roman Numeral Dial
  */
 export function getGrandfatherClockDialTexture(): THREE.CanvasTexture {
   if (cachedGrandfatherDial) return cachedGrandfatherDial;
@@ -618,56 +619,77 @@ export function getGrandfatherClockDialTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#E8DAB8';
+  // Warm aged ivory dial face with gentle radial patina
+  const ivoryGrad = ctx.createRadialGradient(256, 256, 40, 256, 256, 256);
+  ivoryGrad.addColorStop(0, '#F5ECD4');
+  ivoryGrad.addColorStop(0.75, '#EAE0C4');
+  ivoryGrad.addColorStop(1, '#D2C19E');
+  ctx.fillStyle = ivoryGrad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Brass corner spandrels
-  ctx.fillStyle = '#B59252';
-  ctx.fillRect(0, 0, 88, 88);
-  ctx.fillRect(424, 0, 88, 88);
-  ctx.fillRect(0, 424, 88, 88);
-  ctx.fillRect(424, 424, 88, 88);
-
-  // Inner dial circle
-  ctx.fillStyle = '#EFE3C6';
-  ctx.beginPath();
-  ctx.arc(256, 256, 224, 0, Math.PI * 2);
-  ctx.fill();
+  // Outer brass-tinted chapter ring & fine minute track
   ctx.strokeStyle = '#4A3621';
   ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(256, 256, 236, 0, Math.PI * 2);
   ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(74, 54, 33, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(256, 256, 222, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 60 minute tick marks
+  for (let m = 0; m < 60; m += 1) {
+    const ang = (m / 60) * Math.PI * 2;
+    const isHour = m % 5 === 0;
+    const r0 = isHour ? 216 : 223;
+    const r1 = 234;
+    ctx.strokeStyle = isHour ? '#2B1E12' : 'rgba(60, 44, 28, 0.55)';
+    ctx.lineWidth = isHour ? 3.5 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(256 + Math.sin(ang) * r0, 256 - Math.cos(ang) * r0);
+    ctx.lineTo(256 + Math.sin(ang) * r1, 256 - Math.cos(ang) * r1);
+    ctx.stroke();
+  }
 
   // Roman numerals
   const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-  ctx.fillStyle = '#1E160F';
-  ctx.font = "600 32px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillStyle = '#1D140D';
+  ctx.font = "700 34px 'Cormorant Garamond', Georgia, serif";
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   romans.forEach((r, i) => {
     const ang = (i / 12) * Math.PI * 2;
-    const x = 256 + Math.sin(ang) * 172;
-    const y = 256 - Math.cos(ang) * 172;
+    const x = 256 + Math.sin(ang) * 182;
+    const y = 256 - Math.cos(ang) * 182;
     ctx.fillText(r, x, y);
   });
 
+  // Subtle London maker's mark
+  ctx.fillStyle = '#5E4932';
+  ctx.font = "italic 18px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillText('LONDON · 221B', 256, 178);
+
   // Ornate clock hands (~10:10)
-  ctx.strokeStyle = '#1A130D';
+  ctx.strokeStyle = '#18110B';
   ctx.lineCap = 'round';
-  ctx.lineWidth = 10;
+  ctx.lineWidth = 11;
   ctx.beginPath();
   ctx.moveTo(256, 256);
-  ctx.lineTo(168, 200);
+  ctx.lineTo(166, 200);
   ctx.stroke();
 
   ctx.lineWidth = 7;
   ctx.beginPath();
   ctx.moveTo(256, 256);
-  ctx.lineTo(356, 174);
+  ctx.lineTo(356, 172);
   ctx.stroke();
 
-  ctx.fillStyle = '#9E7B42';
+  ctx.fillStyle = '#B8924C';
   ctx.beginPath();
-  ctx.arc(256, 256, 14, 0, Math.PI * 2);
+  ctx.arc(256, 256, 15, 0, Math.PI * 2);
   ctx.fill();
 
   cachedGrandfatherDial = makeTex(canvas, true, 1, 1);
@@ -1265,4 +1287,68 @@ export function getSoftPaperShadowTexture(): THREE.CanvasTexture {
   tex.needsUpdate = true;
   cachedSoftPaperShadow = tex;
   return tex;
+}
+
+/**
+ * 17. Folded Victorian London Newspaper ("THE TIMES · LONDON")
+ */
+export function getVictorianNewspaperTexture(): THREE.CanvasTexture {
+  if (cachedNewspaper) return cachedNewspaper;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#E5DAC2';
+  ctx.fillRect(0, 0, 512, 384);
+
+  // Subtle newsprint aging
+  const vig = ctx.createRadialGradient(256, 192, 60, 256, 192, 310);
+  vig.addColorStop(0, 'rgba(255, 250, 238, 0.14)');
+  vig.addColorStop(1, 'rgba(92, 72, 46, 0.22)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, 512, 384);
+
+  // Masthead
+  ctx.fillStyle = '#1F1914';
+  ctx.font = "700 40px 'Cormorant Garamond', Georgia, serif";
+  ctx.textAlign = 'center';
+  ctx.fillText('THE TIMES', 256, 52);
+
+  ctx.fillStyle = '#534535';
+  ctx.font = "600 12px 'Inter', sans-serif";
+  ctx.fillText('LONDON · BAKER STREET EDITION · PRICE 3d.', 256, 74);
+
+  // Double horizontal rule
+  ctx.fillStyle = '#2B221B';
+  ctx.fillRect(28, 86, 456, 3);
+  ctx.fillRect(28, 92, 456, 1);
+
+  // 3 Newspaper Print Columns
+  const cols = [28, 184, 340];
+  const colW = 140;
+  for (let c = 0; c < cols.length; c += 1) {
+    const cx = cols[c];
+    // Column headline
+    ctx.fillStyle = '#241C16';
+    ctx.fillRect(cx, 108, colW - 8, 9);
+    ctx.fillRect(cx, 122, colW * 0.72, 7);
+
+    // Body text lines
+    ctx.fillStyle = 'rgba(42, 34, 27, 0.58)';
+    for (let y = 144; y < 356; y += 11) {
+      const w = (y + c * 17) % 33 === 0 ? colW * 0.68 : colW - 4;
+      ctx.fillRect(cx, y, w, 3.2);
+    }
+
+    // Column divider rule
+    if (c < cols.length - 1) {
+      ctx.fillStyle = 'rgba(42, 34, 27, 0.32)';
+      ctx.fillRect(cx + colW + 7, 104, 1, 254);
+    }
+  }
+
+  cachedNewspaper = makeTex(canvas, true, 1, 1);
+  return cachedNewspaper;
 }

@@ -39,6 +39,7 @@ import {
   getPersianRugTexture,
   getPinnedParchmentSheetTexture,
   getSoftPaperShadowTexture,
+  getVictorianNewspaperTexture,
   getVictorianOcPortraitTexture,
   getWalnutPbrTextures,
 } from './victorianTextures';
@@ -458,50 +459,108 @@ function VictorianFireplace({ position }: { position: [number, number, number] }
         </group>
       ))}
 
-      {/* Small Chemistry Glass Flasks on Mantel (lightweight translucent standard material for 60 FPS) */}
-      <group position={[-0.36, 1.51, 0.22]}>
-        <mesh position={[0, 0.06, 0]}>
-          <sphereGeometry args={[0.055, 12, 10]} />
-          <meshStandardMaterial
-            color="#A8C4B8"
-            roughness={0.14}
-            metalness={0.22}
-            transparent
-            opacity={0.58}
-          />
+      {/* === CANONICAL 221B MANTELPIECE PROPS: PERSIAN SLIPPER, PIPE RACK & KNIFE-PINNED LETTER === */}
+
+      {/* 1. Holmes's Persian Slipper (stuffed with tobacco) on Left Mantel */}
+      <group position={[-0.38, 1.51, 0.25]} rotation={[0, 0.34, 0]}>
+        {/* Sole */}
+        <mesh position={[0, 0.01, 0]}>
+          <boxGeometry args={[0.095, 0.018, 0.22]} />
+          <meshStandardMaterial color="#3A1A14" roughness={0.88} />
         </mesh>
-        <mesh position={[0, 0.14, 0]}>
-          <cylinderGeometry args={[0.018, 0.022, 0.08, 10]} />
-          <meshStandardMaterial
-            color="#A8C4B8"
-            roughness={0.14}
-            metalness={0.22}
-            transparent
-            opacity={0.58}
-          />
+        {/* Embroidered Burgundy Slipper Body & Heel Cup */}
+        <mesh position={[0, 0.036, 0.02]}>
+          <boxGeometry args={[0.088, 0.044, 0.16]} />
+          <meshStandardMaterial color="#6E1E26" roughness={0.82} />
+        </mesh>
+        {/* Characteristic Upturned Pointed Persian Toe */}
+        <mesh position={[0, 0.048, -0.095]} rotation={[-0.75, 0, 0]}>
+          <coneGeometry args={[0.042, 0.105, 8]} />
+          <meshStandardMaterial color="#7C222B" roughness={0.78} />
+        </mesh>
+        {/* Antique Gold Embroidery Trim Band */}
+        <mesh position={[0, 0.056, 0.02]}>
+          <boxGeometry args={[0.092, 0.008, 0.155]} />
+          <meshStandardMaterial color="#C8A258" roughness={0.42} metalness={0.55} />
+        </mesh>
+        {/* Dark Shag Tobacco Tucked Inside Slipper */}
+        <mesh position={[0, 0.06, 0.045]} scale={[1, 0.55, 1.2]}>
+          <sphereGeometry args={[0.034, 8, 6]} />
+          <meshStandardMaterial color="#2D1D12" roughness={0.96} />
         </mesh>
       </group>
-      <group position={[0.38, 1.51, 0.22]}>
-        <mesh position={[0, 0.05, 0]}>
-          <coneGeometry args={[0.052, 0.1, 12]} />
-          <meshStandardMaterial
-            color="#C9B28A"
-            roughness={0.14}
-            metalness={0.22}
-            transparent
-            opacity={0.58}
-          />
+
+      {/* 2. Carved Walnut Pipe Rack Holding Two Sherlock Smoking Pipes on Right Mantel */}
+      <group position={[0.36, 1.51, 0.22]} rotation={[0, -0.22, 0]}>
+        {/* Base & Back Support */}
+        <mesh position={[0, 0.01, 0]}>
+          <boxGeometry args={[0.24, 0.02, 0.11]} />
+          <meshStandardMaterial map={walnut.map} roughness={0.68} />
         </mesh>
-        <mesh position={[0, 0.12, 0]}>
-          <cylinderGeometry args={[0.015, 0.018, 0.06, 10]} />
-          <meshStandardMaterial
-            color="#C9B28A"
-            roughness={0.14}
-            metalness={0.22}
-            transparent
-            opacity={0.58}
-          />
+        <mesh position={[-0.1, 0.075, -0.02]}>
+          <boxGeometry args={[0.018, 0.12, 0.065]} />
+          <meshStandardMaterial map={walnut.map} roughness={0.68} />
         </mesh>
+        <mesh position={[0.1, 0.075, -0.02]}>
+          <boxGeometry args={[0.018, 0.12, 0.065]} />
+          <meshStandardMaterial map={walnut.map} roughness={0.68} />
+        </mesh>
+        {/* Brass Upper Pipe Cradle Bar */}
+        <mesh position={[0, 0.115, -0.01]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.007, 0.007, 0.21, 8]} />
+          <meshStandardMaterial color="#C6A15A" roughness={0.35} metalness={0.82} />
+        </mesh>
+        {/* Two Stylized Curved Briar Pipes */}
+        {[-0.048, 0.048].map((px, pIdx) => (
+          <group key={pIdx} position={[px, 0.048, 0.015]} rotation={[0.15, pIdx === 0 ? 0.12 : -0.1, 0]}>
+            {/* Pipe Bowl */}
+            <mesh position={[0, 0.004, 0.018]}>
+              <cylinderGeometry args={[0.022, 0.017, 0.048, 10]} />
+              <meshStandardMaterial color={pIdx === 0 ? '#4D2716' : '#361C12'} roughness={0.56} />
+            </mesh>
+            {/* Brass Band Collar */}
+            <mesh position={[0, 0.018, -0.008]} rotation={[0.6, 0, 0]}>
+              <cylinderGeometry args={[0.008, 0.008, 0.014, 8]} />
+              <meshStandardMaterial color="#C8A35A" roughness={0.32} metalness={0.82} />
+            </mesh>
+            {/* Slender Curved Ebony Stem */}
+            <mesh position={[0, 0.062, -0.032]} rotation={[-0.38, 0, 0]}>
+              <cylinderGeometry args={[0.0045, 0.007, 0.105, 8]} />
+              <meshStandardMaterial color="#181310" roughness={0.42} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* 3. Jackknife Pinning an Unanswered Envelope Directly into the Wooden Fireplace Breast */}
+      <group position={[0.02, 1.71, 0.112]} rotation={[0, 0, -0.12]}>
+        {/* Folded Parchment Envelope */}
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[0.21, 0.135, 0.008]} />
+          <meshStandardMaterial color="#EFE3C6" roughness={0.92} />
+        </mesh>
+        {/* Crimson Wax Seal */}
+        <mesh position={[0.045, -0.015, 0.006]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.015, 0.016, 0.004, 10]} />
+          <meshStandardMaterial color="#8F1D22" roughness={0.45} />
+        </mesh>
+        {/* Steel Jackknife Blade + Dark Horn Handle Driven into the Wood */}
+        <group position={[-0.01, 0.01, 0.005]} rotation={[0.24, 0.18, 0.35]}>
+          <mesh position={[0, 0, 0.028]}>
+            <boxGeometry args={[0.008, 0.018, 0.06]} />
+            <meshStandardMaterial color="#BFC6CC" roughness={0.28} metalness={0.88} />
+          </mesh>
+          {/* Brass Bolster */}
+          <mesh position={[0, 0, 0.064]}>
+            <boxGeometry args={[0.014, 0.024, 0.014]} />
+            <meshStandardMaterial color="#C6A15A" roughness={0.34} metalness={0.84} />
+          </mesh>
+          {/* Wood/Horn Jackknife Handle */}
+          <mesh position={[0, 0, 0.115]}>
+            <boxGeometry args={[0.016, 0.024, 0.092]} />
+            <meshStandardMaterial color="#3B2418" roughness={0.62} />
+          </mesh>
+        </group>
       </group>
 
       {/* Wrought Brass Fireplace Fender Grate */}
@@ -1055,25 +1114,25 @@ function BritishSashWindow({ position }: { position: [number, number, number] })
         );
       })}
 
-      {/* Cool London Moonlight & Misty Sky Rim Light */}
+      {/* Cool Grey-Blue London Mist Rim Light Contrasting with Warm Hearth & Lamp */}
       <directionalLight
         position={[3.2, 1.8, 0.2]}
-        intensity={1.05}
-        color="#7AA6D4"
+        intensity={1.25}
+        color="#8DA6BF"
       />
       <pointLight
         position={[-0.45, 0.3, 0]}
-        intensity={3.6}
-        distance={7.5}
+        intensity={4.2}
+        distance={8.2}
         decay={2}
-        color="#7EA9D6"
+        color="#819BB6"
       />
     </group>
   );
 }
 
 /**
- * Victorian Grandfather Clock with Gently Swinging Brass Pendulum
+ * Victorian Grandfather Clock with Arched Brass-Trimmed Crown, Circular Ivory Dial & Dark-Glass Pendulum Case
  */
 function GrandfatherClock({
   position,
@@ -1095,49 +1154,123 @@ function GrandfatherClock({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Pedestal Base */}
-      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.56, 0.6, 0.38]} />
-        <meshStandardMaterial map={walnut.map} roughness={0.72} metalness={0.06} />
-      </mesh>
-      {/* Tall Waist Case */}
-      <mesh position={[0, 1.18, -0.02]} castShadow receiveShadow>
-        <boxGeometry args={[0.44, 1.18, 0.32]} />
-        <meshStandardMaterial map={walnut.map} roughness={0.72} metalness={0.06} />
-      </mesh>
-      {/* Swinging Brass Pendulum visible in front window */}
-      <group ref={pendulumRef} position={[0, 1.56, 0.15]}>
-        <mesh position={[0, -0.34, 0]}>
-          <cylinderGeometry args={[0.006, 0.006, 0.68, 8]} />
-          <meshStandardMaterial color="#C8A45E" roughness={0.32} metalness={0.82} />
-        </mesh>
-        <mesh position={[0, -0.68, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.075, 0.075, 0.018, 20]} />
-          <meshStandardMaterial color="#D4B066" roughness={0.26} metalness={0.88} />
-        </mesh>
-      </group>
-      {/* Clock Hood + Roman Numeral Dial */}
-      <mesh position={[0, 2.02, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.54, 0.54, 0.38]} />
+      {/* Stepped Molded Pedestal Base */}
+      <mesh position={[0, 0.05, 0]} receiveShadow>
+        <boxGeometry args={[0.6, 0.1, 0.42]} />
         <meshStandardMaterial map={walnut.map} roughness={0.7} metalness={0.06} />
       </mesh>
-      <mesh position={[0, 2.02, 0.195]}>
-        <planeGeometry args={[0.42, 0.42]} />
+      <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.54, 0.5, 0.36]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.72} metalness={0.06} />
+      </mesh>
+      <mesh position={[0, 0.61, 0]}>
+        <boxGeometry args={[0.58, 0.05, 0.4]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.68} metalness={0.06} />
+      </mesh>
+
+      {/* Tall Waist Case with Recessed Dark Pendulum Cavity */}
+      {/* Back & Side Walls of Waist Case */}
+      <mesh position={[0, 1.19, -0.07]} castShadow receiveShadow>
+        <boxGeometry args={[0.44, 1.14, 0.2]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.72} metalness={0.06} />
+      </mesh>
+      <mesh position={[-0.19, 1.19, 0.08]} receiveShadow>
+        <boxGeometry args={[0.06, 1.14, 0.14]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.72} metalness={0.06} />
+      </mesh>
+      <mesh position={[0.19, 1.19, 0.08]} receiveShadow>
+        <boxGeometry args={[0.06, 1.14, 0.14]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.72} metalness={0.06} />
+      </mesh>
+      {/* Dark Interior Backing Behind Pendulum */}
+      <mesh position={[0, 1.19, 0.036]}>
+        <planeGeometry args={[0.32, 1.04]} />
+        <meshStandardMaterial color="#120C08" roughness={0.95} />
+      </mesh>
+
+      {/* Swinging Brass Pendulum Inside Cavity */}
+      <group ref={pendulumRef} position={[0, 1.62, 0.085]}>
+        <mesh position={[0, -0.34, 0]}>
+          <cylinderGeometry args={[0.006, 0.006, 0.68, 8]} />
+          <meshStandardMaterial color="#C8A45E" roughness={0.3} metalness={0.84} />
+        </mesh>
+        <mesh position={[0, -0.68, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.072, 0.072, 0.018, 20]} />
+          <meshStandardMaterial color="#DBB86E" roughness={0.24} metalness={0.88} />
+        </mesh>
+      </group>
+
+      {/* Dark Tinted Glass Door Pane + Slim Walnut Frame in Front of Pendulum */}
+      <mesh position={[0, 1.19, 0.142]}>
+        <planeGeometry args={[0.32, 1.04]} />
+        <meshStandardMaterial
+          color="#0C1116"
+          transparent
+          opacity={0.34}
+          roughness={0.14}
+          metalness={0.28}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0, 1.72, 0.148]}>
+        <boxGeometry args={[0.36, 0.032, 0.022]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.68} />
+      </mesh>
+      <mesh position={[0, 0.66, 0.148]}>
+        <boxGeometry args={[0.36, 0.032, 0.022]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.68} />
+      </mesh>
+      {/* Tiny Brass Keyhole Escutcheon on Waist Door */}
+      <mesh position={[0.155, 1.24, 0.155]}>
+        <boxGeometry args={[0.016, 0.042, 0.008]} />
+        <meshStandardMaterial color="#C6A15A" roughness={0.32} metalness={0.84} />
+      </mesh>
+
+      {/* Clock Hood + Arched Domed Crown with Brass Arch Trim */}
+      <mesh position={[0, 1.98, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.52, 0.44, 0.36]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.7} metalness={0.06} />
+      </mesh>
+      {/* Fluted Side Hood Columns */}
+      {[-0.24, 0.24].map((cx, i) => (
+        <mesh key={i} position={[cx, 1.98, 0.16]}>
+          <cylinderGeometry args={[0.024, 0.024, 0.44, 10]} />
+          <meshStandardMaterial map={walnut.map} roughness={0.64} metalness={0.08} />
+        </mesh>
+      ))}
+      {/* Curved Domed Arch Crown (Half-Cylinder Arch) */}
+      <mesh position={[0, 2.2, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.26, 0.26, 0.36, 20, 1, false, 0, Math.PI]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.66} metalness={0.06} />
+      </mesh>
+      {/* Gleaming Curved Brass Arch Trim Molding */}
+      <mesh position={[0, 2.2, 0.184]}>
+        <torusGeometry args={[0.258, 0.014, 10, 24, Math.PI]} />
+        <meshStandardMaterial color="#CFA95E" roughness={0.28} metalness={0.86} />
+      </mesh>
+      {/* Crown Brass Finial Spire & Side Rosettes */}
+      <mesh position={[0, 2.5, 0.02]}>
+        <cylinderGeometry args={[0.014, 0.022, 0.075, 10]} />
+        <meshStandardMaterial color="#C8A35A" roughness={0.3} metalness={0.85} />
+      </mesh>
+      <mesh position={[0, 2.55, 0.02]}>
+        <sphereGeometry args={[0.032, 12, 12]} />
+        <meshStandardMaterial color="#D8B66E" roughness={0.26} metalness={0.88} />
+      </mesh>
+
+      {/* Circular Ivory Roman Numeral Clock Face + Brass Bezel Ring */}
+      <mesh position={[0, 2.02, 0.188]}>
+        <circleGeometry args={[0.192, 32]} />
         <meshStandardMaterial
           map={dialTex}
-          roughness={0.7}
+          roughness={0.65}
           polygonOffset
           polygonOffsetFactor={-1}
         />
       </mesh>
-      {/* Arched Crown Pediment */}
-      <mesh position={[0, 2.34, 0]} castShadow>
-        <boxGeometry args={[0.6, 0.12, 0.42]} />
-        <meshStandardMaterial map={walnut.map} roughness={0.7} metalness={0.06} />
-      </mesh>
-      <mesh position={[0, 2.46, 0]} castShadow>
-        <sphereGeometry args={[0.045, 12, 12]} />
-        <meshStandardMaterial color="#C6A15A" roughness={0.35} metalness={0.8} />
+      <mesh position={[0, 2.02, 0.192]}>
+        <torusGeometry args={[0.196, 0.013, 10, 32]} />
+        <meshStandardMaterial color="#CFA95E" roughness={0.28} metalness={0.86} />
       </mesh>
     </group>
   );
@@ -1171,6 +1304,286 @@ function AntiqueGlobe({ position }: { position: [number, number, number] }) {
         <sphereGeometry args={[0.23, 28, 24]} />
         <meshStandardMaterial map={globeTex} roughness={0.62} metalness={0.08} />
       </mesh>
+    </group>
+  );
+}
+
+/**
+ * Low-Poly Stylized Victorian Coat Rack (Hat, Dark Greatcoat & Walking Cane/Umbrella)
+ */
+function VictorianCoatRack({ position }: { position: [number, number, number] }) {
+  const walnut = useMemo(() => getWalnutPbrTextures(), []);
+
+  return (
+    <group position={position}>
+      {/* 4 Splayed Walnut Tripod/Quad Feet */}
+      {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((ang, i) => (
+        <mesh
+          key={i}
+          position={[Math.cos(ang) * 0.14, 0.08, Math.sin(ang) * 0.14]}
+          rotation={[Math.sin(ang) * 0.55, 0, -Math.cos(ang) * 0.55]}
+          receiveShadow
+        >
+          <cylinderGeometry args={[0.02, 0.028, 0.32, 8]} />
+          <meshStandardMaterial map={walnut.map} roughness={0.7} metalness={0.06} />
+        </mesh>
+      ))}
+
+      {/* Central Turned Walnut Column */}
+      <mesh position={[0, 0.94, 0]} receiveShadow>
+        <cylinderGeometry args={[0.028, 0.038, 1.76, 12]} />
+        <meshStandardMaterial map={walnut.map} roughness={0.68} metalness={0.06} />
+      </mesh>
+      {/* Brass Finial Crown Cap */}
+      <mesh position={[0, 1.85, 0]}>
+        <sphereGeometry args={[0.038, 12, 10]} />
+        <meshStandardMaterial color="#C8A258" roughness={0.32} metalness={0.84} />
+      </mesh>
+
+      {/* Lower Brass Umbrella / Cane Holder Ring */}
+      <mesh position={[0, 0.56, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.17, 0.009, 8, 20]} />
+        <meshStandardMaterial color="#C49E56" roughness={0.34} metalness={0.82} />
+      </mesh>
+      {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((ang, i) => (
+        <mesh
+          key={`sp-${i}`}
+          position={[Math.cos(ang) * 0.085, 0.56, Math.sin(ang) * 0.085]}
+          rotation={[0, -ang, Math.PI / 2]}
+        >
+          <cylinderGeometry args={[0.006, 0.006, 0.17, 6]} />
+          <meshStandardMaterial color="#BA9450" roughness={0.36} metalness={0.8} />
+        </mesh>
+      ))}
+
+      {/* 4 Upper Brass Coat Hooks */}
+      {[0.3, 1.85, 3.4, 4.95].map((ang, i) => (
+        <group key={`hk-${i}`} position={[0, 1.72, 0]} rotation={[0, ang, 0]}>
+          <mesh position={[0.08, 0.03, 0]} rotation={[0, 0, -0.65]}>
+            <cylinderGeometry args={[0.007, 0.009, 0.16, 8]} />
+            <meshStandardMaterial color="#C6A15A" roughness={0.32} metalness={0.84} />
+          </mesh>
+          <mesh position={[0.14, 0.09, 0]}>
+            <sphereGeometry args={[0.014, 8, 8]} />
+            <meshStandardMaterial color="#D4B068" roughness={0.28} metalness={0.86} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Dark Charcoal Victorian Hat (Bowler / Deerstalker) Perched on Hook */}
+      <group position={[0.15, 1.84, -0.05]} rotation={[0.18, 0.4, -0.35]}>
+        {/* Brim */}
+        <mesh position={[0, 0, 0]} scale={[1.15, 0.18, 1]}>
+          <cylinderGeometry args={[0.145, 0.15, 0.04, 16]} />
+          <meshStandardMaterial color="#252321" roughness={0.9} />
+        </mesh>
+        {/* Rounded Crown */}
+        <mesh position={[0, 0.065, 0]}>
+          <sphereGeometry args={[0.105, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+          <meshStandardMaterial color="#2C2926" roughness={0.88} />
+        </mesh>
+        {/* Subtle Ribbon Hatband */}
+        <mesh position={[0, 0.024, 0]}>
+          <cylinderGeometry args={[0.106, 0.108, 0.022, 16]} />
+          <meshStandardMaterial color="#4A2120" roughness={0.82} />
+        </mesh>
+      </group>
+
+      {/* Draped Dark Wool Victorian Greatcoat / Cape Hanging on Left Hook */}
+      <group position={[-0.13, 1.24, -0.04]} rotation={[0.04, 0.25, 0.06]}>
+        {/* Coat Collar & Shoulder Yoke */}
+        <mesh position={[0.01, 0.44, 0]}>
+          <cylinderGeometry args={[0.065, 0.13, 0.16, 12]} />
+          <meshStandardMaterial color="#1C2126" roughness={0.92} />
+        </mesh>
+        {/* Long Draped Coat Torso & Skirt */}
+        <mesh position={[-0.01, -0.04, 0]} scale={[1.05, 1, 0.72]}>
+          <cylinderGeometry args={[0.12, 0.175, 0.88, 12]} />
+          <meshStandardMaterial color="#181D22" roughness={0.92} />
+        </mesh>
+        {/* Hanging Sleeve Fold */}
+        <mesh position={[-0.085, 0.08, 0.04]} rotation={[0.05, 0, 0.14]}>
+          <cylinderGeometry args={[0.042, 0.036, 0.56, 10]} />
+          <meshStandardMaterial color="#20262C" roughness={0.9} />
+        </mesh>
+      </group>
+
+      {/* Long Victorian Walking Cane / Umbrella Resting in Lower Brass Ring */}
+      <group position={[0.11, 0.48, 0.09]} rotation={[0.14, 0.2, -0.11]}>
+        {/* Dark Ebony Cane / Rolled Umbrella Shaft */}
+        <mesh position={[0, 0, 0]}>
+          <cylinderGeometry args={[0.013, 0.01, 0.94, 10]} />
+          <meshStandardMaterial color="#1F1815" roughness={0.62} />
+        </mesh>
+        {/* Rolled Dark Umbrella Canopy Sleeve */}
+        <mesh position={[0, -0.04, 0]}>
+          <cylinderGeometry args={[0.024, 0.014, 0.56, 10]} />
+          <meshStandardMaterial color="#232B27" roughness={0.88} />
+        </mesh>
+        {/* Brass Ferrule Tip */}
+        <mesh position={[0, -0.47, 0]}>
+          <cylinderGeometry args={[0.009, 0.006, 0.06, 8]} />
+          <meshStandardMaterial color="#C8A258" roughness={0.32} metalness={0.84} />
+        </mesh>
+        {/* Curved Brass Crook Handle */}
+        <mesh position={[0.036, 0.47, 0]} rotation={[0, 0, 0]}>
+          <torusGeometry args={[0.036, 0.011, 8, 16, Math.PI]} />
+          <meshStandardMaterial color="#CFA95E" roughness={0.28} metalness={0.86} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Victorian Brass Wall Sconce Casting Warm Gaslamp Light over the Entrance Corner
+ */
+function BrassWallSconce({
+  position,
+  rotationY = Math.PI,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Ornate Oval Brass Wall Backplate */}
+      <mesh position={[0, 0, 0.012]} scale={[0.72, 1.35, 1]}>
+        <cylinderGeometry args={[0.072, 0.078, 0.022, 16]} />
+        <meshStandardMaterial color="#C6A056" roughness={0.32} metalness={0.84} />
+      </mesh>
+      {/* Curved Brass Sconce Arm */}
+      <mesh position={[0, -0.02, 0.095]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.011, 0.013, 0.16, 8]} />
+        <meshStandardMaterial color="#BA934B" roughness={0.34} metalness={0.84} />
+      </mesh>
+      <mesh position={[0, 0.025, 0.165]}>
+        <cylinderGeometry args={[0.012, 0.012, 0.09, 8]} />
+        <meshStandardMaterial color="#C8A258" roughness={0.3} metalness={0.86} />
+      </mesh>
+      {/* Glowing Frosted Amber Tulip Glass Shade */}
+      <mesh position={[0, 0.11, 0.165]}>
+        <cylinderGeometry args={[0.068, 0.038, 0.125, 14, 1, true]} />
+        <meshStandardMaterial
+          color="#FFE3B0"
+          emissive="#FFB964"
+          emissiveIntensity={1.95}
+          roughness={0.32}
+          side={THREE.DoubleSide}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh position={[0, 0.1, 0.165]}>
+        <sphereGeometry args={[0.028, 10, 10]} />
+        <meshStandardMaterial
+          color="#FFF3D4"
+          emissive="#FFD085"
+          emissiveIntensity={2.6}
+          toneMapped={false}
+        />
+      </mesh>
+      {/* Warm Unshadowed Corner Fill Light (Zero Shadow Map Cost for 60 FPS) */}
+      <pointLight
+        position={[0, 0.02, 0.34]}
+        intensity={5.6}
+        distance={5.2}
+        decay={2}
+        color="#FFC47A"
+      />
+    </group>
+  );
+}
+
+/**
+ * Low-Poly Stylized Sherlock Stradivarius Violin & Bow Leaning Against Armchair
+ */
+function SherlockViolinAndBow({
+  position,
+  rotation = [-0.26, 0.62, 0.14],
+}: {
+  position: [number, number, number];
+  rotation?: [number, number, number];
+}) {
+  return (
+    <group position={position} rotation={rotation}>
+      {/* === VIOLIN BODY === */}
+      {/* Lower Bout */}
+      <mesh position={[0, 0.16, 0]} scale={[1.12, 1, 0.38]}>
+        <cylinderGeometry args={[0.105, 0.108, 0.16, 16]} />
+        <meshStandardMaterial color="#7C3419" roughness={0.44} metalness={0.08} />
+      </mesh>
+      {/* Center Waist (C-Bout) */}
+      <mesh position={[0, 0.25, 0]} scale={[0.72, 1, 0.38]}>
+        <cylinderGeometry args={[0.095, 0.095, 0.09, 14]} />
+        <meshStandardMaterial color="#742F16" roughness={0.44} metalness={0.08} />
+      </mesh>
+      {/* Upper Bout */}
+      <mesh position={[0, 0.34, 0]} scale={[0.96, 1, 0.38]}>
+        <cylinderGeometry args={[0.088, 0.092, 0.13, 16]} />
+        <meshStandardMaterial color="#7C3419" roughness={0.44} metalness={0.08} />
+      </mesh>
+      {/* Carved Ebony Tailpiece & Chinrest */}
+      <mesh position={[0, 0.12, 0.042]}>
+        <boxGeometry args={[0.036, 0.095, 0.012]} />
+        <meshStandardMaterial color="#181310" roughness={0.42} />
+      </mesh>
+      <mesh position={[-0.055, 0.1, 0.042]} scale={[1.1, 0.8, 0.5]}>
+        <sphereGeometry args={[0.032, 10, 8]} />
+        <meshStandardMaterial color="#1D1612" roughness={0.48} />
+      </mesh>
+      {/* Maple Bridge */}
+      <mesh position={[0, 0.21, 0.048]}>
+        <boxGeometry args={[0.044, 0.016, 0.012]} />
+        <meshStandardMaterial color="#D8B986" roughness={0.78} />
+      </mesh>
+      {/* Neck & Ebony Fingerboard */}
+      <mesh position={[0, 0.5, 0.01]}>
+        <boxGeometry args={[0.026, 0.28, 0.024]} />
+        <meshStandardMaterial color="#8E4E28" roughness={0.58} />
+      </mesh>
+      <mesh position={[0, 0.45, 0.032]}>
+        <boxGeometry args={[0.028, 0.32, 0.012]} />
+        <meshStandardMaterial color="#161210" roughness={0.42} />
+      </mesh>
+      {/* Pegbox & Scroll Head */}
+      <mesh position={[0, 0.66, 0.008]}>
+        <boxGeometry args={[0.024, 0.08, 0.024]} />
+        <meshStandardMaterial color="#5E2814" roughness={0.48} />
+      </mesh>
+      <mesh position={[0, 0.71, 0.014]} rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[0.015, 0.008, 8, 12]} />
+        <meshStandardMaterial color="#5E2814" roughness={0.48} />
+      </mesh>
+      {/* 4 Tuning Pegs */}
+      {[0.64, 0.67].map((py, i) => (
+        <mesh key={i} position={[0, py, 0.008]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.004, 0.004, 0.068, 6]} />
+          <meshStandardMaterial color="#181310" roughness={0.45} />
+        </mesh>
+      ))}
+      {/* Subtle Light Strings */}
+      {[-0.008, 0, 0.008].map((sx, i) => (
+        <mesh key={i} position={[sx, 0.39, 0.046]}>
+          <boxGeometry args={[0.0018, 0.46, 0.0018]} />
+          <meshStandardMaterial color="#DFD3B8" roughness={0.35} metalness={0.65} />
+        </mesh>
+      ))}
+
+      {/* === VIOLIN BOW RESTING DIAGONALLY BESIDE VIOLIN === */}
+      <group position={[0.115, 0.36, 0.03]} rotation={[0.04, 0.08, -0.14]}>
+        <mesh position={[0, 0, 0]}>
+          <cylinderGeometry args={[0.0045, 0.006, 0.72, 6]} />
+          <meshStandardMaterial color="#5C2816" roughness={0.5} />
+        </mesh>
+        <mesh position={[-0.012, 0, 0]}>
+          <boxGeometry args={[0.003, 0.67, 0.005]} />
+          <meshStandardMaterial color="#EFE6CE" roughness={0.85} />
+        </mesh>
+        <mesh position={[-0.006, -0.33, 0]}>
+          <boxGeometry args={[0.016, 0.036, 0.01]} />
+          <meshStandardMaterial color="#191410" roughness={0.45} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -2145,6 +2558,7 @@ function BakerStreetVictorianRoom({
   const herringbone = useMemo(() => getHerringboneFloorTextures(), []);
   const walnut = useMemo(() => getWalnutPbrTextures(), []);
   const persianRug = useMemo(() => getPersianRugTexture(), []);
+  const newspaperTex = useMemo(() => getVictorianNewspaperTexture(), []);
   const journalTex = useMemo(() => getLeatherJournalTexture(), []);
 
   const isOverview = activeZone === 'overview';
@@ -2424,6 +2838,10 @@ function BakerStreetVictorianRoom({
       {/* High-Detail 3D Victorian 221B Entrance Door flush with inner wall face & proud relief */}
       <VictorianEntranceDoor position={[-0.4, 0, 3.87]} rotationY={Math.PI} />
 
+      {/* Entrance Corner (Right of Door): Victorian Coat Rack (Hat, Greatcoat, Cane) + Warm Brass Wall Sconce */}
+      <VictorianCoatRack position={[-1.82, 0.01, 3.36]} />
+      <BrassWallSconce position={[-1.42, 2.22, 3.86]} rotationY={Math.PI} />
+
       {/* Central Brass Victorian Chandelier */}
       <VictorianChandelier />
 
@@ -2441,8 +2859,10 @@ function BakerStreetVictorianRoom({
       {/* ==================== VICTORIAN FIREPLACE & SHERLOCK HEARTH ==================== */}
       <VictorianFireplace position={[0, 0, -3.72]} />
 
-      {/* Chesterfield Wingback Armchair + Round Side Table with Cord-Tied Books */}
+      {/* Chesterfield Wingback Armchair + Leaning Sherlock Violin & Bow + Round Side Table */}
       <ChesterfieldWingbackChair position={[0.18, 0.02, -1.08]} rotationY={-2.55} />
+      <SherlockViolinAndBow position={[-0.31, 0.02, -1.24]} />
+
       <group position={[-0.75, 0.02, -1.05]}>
         <mesh position={[0, 0.54, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.3, 0.3, 0.036, 24]} />
@@ -2456,10 +2876,40 @@ function BakerStreetVictorianRoom({
           <cylinderGeometry args={[0.2, 0.22, 0.05, 18]} />
           <meshStandardMaterial map={walnut.map} roughness={0.68} metalness={0.06} />
         </mesh>
-        <CordTiedBookStack position={[-0.04, 0.56, -0.04]} rotationY={0.3} />
+        <CordTiedBookStack position={[-0.1, 0.56, -0.09]} rotationY={0.34} />
+        {/* Folded Victorian London Newspapers ("THE TIMES") */}
+        <mesh position={[0.11, 0.564, -0.06]} rotation={[0, -0.26, 0]} receiveShadow>
+          <boxGeometry args={[0.2, 0.01, 0.15]} />
+          <meshStandardMaterial map={newspaperTex} roughness={0.92} />
+        </mesh>
+        <mesh position={[0.1, 0.573, -0.055]} rotation={[0, -0.14, 0]} receiveShadow>
+          <boxGeometry args={[0.19, 0.008, 0.14]} />
+          <meshStandardMaterial map={newspaperTex} roughness={0.92} />
+        </mesh>
+        {/* Brass-Rimmed Wooden-Handle Magnifying Glass beside the Newspapers */}
+        <group position={[-0.04, 0.568, 0.14]} rotation={[0, 0.52, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.052, 0.008, 8, 18]} />
+            <meshStandardMaterial color="#CFA95E" roughness={0.28} metalness={0.86} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.048, 0.048, 0.005, 16]} />
+            <meshStandardMaterial
+              color="#DCE8EC"
+              roughness={0.1}
+              metalness={0.2}
+              transparent
+              opacity={0.44}
+            />
+          </mesh>
+          <mesh position={[0.105, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.01, 0.012, 0.11, 8]} />
+            <meshStandardMaterial color="#3B2316" roughness={0.58} />
+          </mesh>
+        </group>
         {/* Porcelain Teacup */}
-        <mesh position={[0.14, 0.59, 0.09]} castShadow>
-          <cylinderGeometry args={[0.04, 0.032, 0.065, 16]} />
+        <mesh position={[0.15, 0.59, 0.1]}>
+          <cylinderGeometry args={[0.038, 0.03, 0.062, 14]} />
           <meshStandardMaterial color="#EFE7D5" roughness={0.3} metalness={0.05} />
         </mesh>
       </group>
@@ -2769,6 +3219,124 @@ function BakerStreetVictorianRoom({
           />
         </group>
 
+        {/* === CHEMISTRY CORNER (RIGHT BESIDE EMERALD BANKER'S LAMP NEAR WINDOW) === */}
+        {/* Wooden Test Tube Rack Holding 4 Glass Reagent Test Tubes */}
+        <group position={[-0.64, 0.81, 0.09]} rotation={[0, 0.38, 0]}>
+          <mesh position={[0, 0.008, 0]}>
+            <boxGeometry args={[0.2, 0.016, 0.056]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.72} />
+          </mesh>
+          <mesh position={[0, 0.088, 0]}>
+            <boxGeometry args={[0.2, 0.012, 0.048]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.72} />
+          </mesh>
+          {[-0.088, 0.088].map((rx, i) => (
+            <mesh key={i} position={[rx, 0.048, 0]}>
+              <cylinderGeometry args={[0.006, 0.006, 0.082, 8]} />
+              <meshStandardMaterial color="#B8914B" roughness={0.38} metalness={0.75} />
+            </mesh>
+          ))}
+          {[
+            { x: -0.054, liq: '#B87228', h: 0.058 },
+            { x: -0.018, liq: '#2E6E52', h: 0.072 },
+            { x: 0.018, liq: '#7D2832', h: 0.048 },
+            { x: 0.054, liq: '#385C7E', h: 0.064 },
+          ].map((tube, tIdx) => (
+            <group key={tIdx} position={[tube.x, 0.016, 0]}>
+              {/* Translucent Glass Tube */}
+              <mesh position={[0, 0.064, 0]}>
+                <cylinderGeometry args={[0.0095, 0.0095, 0.128, 10]} />
+                <meshStandardMaterial
+                  color="#DCE8E6"
+                  roughness={0.14}
+                  metalness={0.18}
+                  transparent
+                  opacity={0.44}
+                />
+              </mesh>
+              {/* Colored Chemical Reagent Inside */}
+              <mesh position={[0, tube.h / 2 + 0.004, 0]}>
+                <cylinderGeometry args={[0.0072, 0.0072, tube.h, 8]} />
+                <meshStandardMaterial
+                  color={tube.liq}
+                  emissive={tube.liq}
+                  emissiveIntensity={0.22}
+                  roughness={0.25}
+                  transparent
+                  opacity={0.82}
+                />
+              </mesh>
+            </group>
+          ))}
+        </group>
+
+        {/* Amber & Moss-Green Apothecary Reagent Bottles + Conical Flask */}
+        <group position={[-0.36, 0.81, -0.2]}>
+          {/* Amber Glass Square Apothecary Bottle + Cork Stopper */}
+          <group position={[-0.05, 0, -0.03]}>
+            <mesh position={[0, 0.052, 0]}>
+              <boxGeometry args={[0.058, 0.104, 0.058]} />
+              <meshStandardMaterial
+                color="#9B5518"
+                roughness={0.16}
+                metalness={0.18}
+                transparent
+                opacity={0.78}
+              />
+            </mesh>
+            <mesh position={[0, 0.114, 0]}>
+              <cylinderGeometry args={[0.014, 0.016, 0.022, 10]} />
+              <meshStandardMaterial color="#8F4C14" roughness={0.18} transparent opacity={0.82} />
+            </mesh>
+            <mesh position={[0, 0.132, 0]}>
+              <cylinderGeometry args={[0.012, 0.01, 0.018, 8]} />
+              <meshStandardMaterial color="#A88255" roughness={0.92} />
+            </mesh>
+          </group>
+
+          {/* Moss-Green Glass Erlenmeyer Conical Flask */}
+          <group position={[0.055, 0, 0.015]}>
+            <mesh position={[0, 0.048, 0]}>
+              <coneGeometry args={[0.048, 0.096, 12]} />
+              <meshStandardMaterial
+                color="#2E5F47"
+                roughness={0.14}
+                metalness={0.2}
+                transparent
+                opacity={0.7}
+              />
+            </mesh>
+            <mesh position={[0, 0.114, 0]}>
+              <cylinderGeometry args={[0.013, 0.016, 0.048, 10]} />
+              <meshStandardMaterial
+                color="#4E7E65"
+                roughness={0.14}
+                metalness={0.18}
+                transparent
+                opacity={0.58}
+              />
+            </mesh>
+          </group>
+
+          {/* Small Round Amber Reagent Vial */}
+          <group position={[0.008, 0, 0.075]}>
+            <mesh position={[0, 0.038, 0]}>
+              <sphereGeometry args={[0.036, 10, 10]} />
+              <meshStandardMaterial
+                color="#B86B24"
+                roughness={0.16}
+                metalness={0.18}
+                transparent
+                opacity={0.74}
+              />
+            </mesh>
+            <mesh position={[0, 0.082, 0]}>
+              <cylinderGeometry args={[0.01, 0.012, 0.036, 8]} />
+              <meshStandardMaterial color="#B86B24" roughness={0.16} transparent opacity={0.68} />
+            </mesh>
+          </group>
+        </group>
+
         {/* Open Leather-Bound In-Progress Journal */}
         <mesh
           position={[0.02, 0.828, 0.06]}
@@ -3038,9 +3606,9 @@ export function MinimalShopRoom3D({
             />
           </Environment>
 
-          {/* Low Moody Ambient Light for Rich Warm-vs-Cool Sherlock Contrast */}
-          <ambientLight intensity={0.26} color="#E6D2B8" />
-          <hemisphereLight args={['#B8C8D8', '#22150E', 0.22]} />
+          {/* Warm Base Ambient Light (#FFE6C7) Contrasting with Cool Grey-Blue Window Rain & Warm Firelight */}
+          <ambientLight intensity={0.34} color="#FFE6C7" />
+          <hemisphereLight args={['#B8C8D8', '#2C1C12', 0.28]} />
 
           <BakerStreetVictorianRoom
             activeZone={activeZone}
