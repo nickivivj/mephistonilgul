@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -31,90 +31,130 @@ interface ZonePanelsProps {
   focusedShelfTier: ShelfTierFocus;
   books: Book[];
   notes: NoteDocument[];
+  selectedNoticeIdx: number;
   records: MusicRecord[];
   characters: CharacterOC[];
   drafts: DraftProject[];
   selectedOcId: string | null;
   onFocusShelfTier: (tier: ShelfTierFocus) => void;
+  onSelectNoticeIdx: (idx: number) => void;
   onPauseBgmForRecord: () => void;
   onSelectOc: (oc: CharacterOC) => void;
   onBackToOverview: () => void;
 }
 
 /* ============================================================================
- * 1. NHẮN NHỦ — Tờ giấy kraft cũ có đinh ghim đồng + 3 Tab chuyển đổi văn bản dài
+ * 1. NHẮN NHỦ — Centered Victorian Parchment Reading Modal + 3 Quick-Switch Tabs
  * ============================================================================ */
 function NoticesKraftPaper({
   notes,
+  activeIdx,
+  onSelectIdx,
   onClose,
 }: {
   notes: NoteDocument[];
+  activeIdx: number;
+  onSelectIdx: (idx: number) => void;
   onClose: () => void;
 }) {
-  const [activeIdx, setActiveIdx] = useState(0);
-  const current = notes[activeIdx] ?? notes[0];
+  const safeIdx = Math.min(Math.max(0, activeIdx), Math.max(0, notes.length - 1));
+  const current = notes[safeIdx] ?? notes[0];
+  const visibleNotes = notes.slice(0, 3);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   return (
-    <aside className="animate-popover-in kraft-paper-bg fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] left-2.5 right-2.5 z-30 flex max-h-[68dvh] flex-col border border-[#B5A07D] text-[#2B2118] shadow-[0_18px_42px_rgba(12,8,4,0.58)] sm:bottom-auto sm:left-auto sm:right-7 sm:top-20 sm:max-h-[calc(100dvh-7.5rem)] sm:w-[460px]">
-      {/* Brass Thumbtack Pin */}
-      <div className="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2">
-        <div className="h-6 w-6 rounded-full border border-[#6E5329] bg-[#C8A76B] shadow-[0_4px_7px_rgba(0,0,0,0.45)]">
-          <div className="mx-auto mt-1 h-2 w-2 rounded-full bg-[#EFE0B9]/80" />
-        </div>
-      </div>
-
-      <div className="m-2.5 flex min-h-0 flex-1 flex-col border border-[#9E8967]/70 p-4 pt-5">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-2 pb-2.5">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#6B5740]">
-              221B · MEPHISTONILGUL · NHẮN NHỦ
-            </p>
-            <h2 className="mt-0.5 font-display text-[26px] font-semibold leading-tight text-[#2A1F16]">
-              {current?.title || 'Nhắn nhủ của tiệm'}
-            </h2>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={current?.title || 'Nhắn nhủ của tiệm'}
+      onClick={onClose}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#120D09]/74 p-3 backdrop-blur-sm sm:p-6"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-popover-in kraft-paper-bg relative flex max-h-[86dvh] w-full max-w-[740px] flex-col border border-[#B89F74] text-[#2B2118] shadow-[0_28px_72px_rgba(6,4,2,0.75)]"
+      >
+        {/* Top Centered Victorian Brass Pushpin */}
+        <div className="pointer-events-none absolute -top-3.5 left-1/2 z-10 -translate-x-1/2">
+          <div className="h-7 w-7 rounded-full border border-[#6E5329] bg-gradient-to-br from-[#E7CB89] via-[#C6A058] to-[#8C6A2E] shadow-[0_5px_10px_rgba(0,0,0,0.5)]">
+            <div className="mx-auto mt-1.5 h-2 w-2 rounded-full bg-[#FFF3D1]/80" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 text-[#6B5740] transition hover:text-[#231910]"
-            aria-label="Đóng"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
-        {/* 3 Clear Tabs at Top of Kraft Sheet */}
-        <div className="flex flex-wrap gap-1 border-y border-[#A69170]/65 py-2">
-          {notes.slice(0, 3).map((item, idx) => {
-            const active = idx === activeIdx;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveIdx(idx)}
-                className={`border px-2.5 py-1 text-left font-sans text-[11px] font-medium transition ${
-                  active
-                    ? 'border-[#3A2B1F] bg-[#3A2B1F] text-[#F4EBD6]'
-                    : 'border-[#B5A07D]/80 bg-[#EFE4CC]/75 text-[#4E3E2E] hover:bg-[#F5ECD8]'
-                }`}
-              >
-                <span className="mr-1 font-mono text-[10px] opacity-70">
-                  0{idx + 1}.
-                </span>
-                {item.title}
-              </button>
-            );
-          })}
-        </div>
+        {/* Double Hairline Antique Parchment Inner Frame */}
+        <div className="m-2.5 flex min-h-0 flex-1 flex-col border border-[#9E8967]/75 sm:m-3.5">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3 border-b border-[#B5A07D]/65 px-5 pb-3.5 pt-5 sm:px-8 sm:pt-6">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#6B5740]">
+                221B · MEPHISTONILGUL · NHẮN NHỦ · 0{safeIdx + 1} / 0
+                {Math.max(1, visibleNotes.length)}
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-[#241A12] sm:text-[32px]">
+                {current?.title || 'Nhắn nhủ của tiệm'}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-sm border border-transparent p-1.5 text-[#6B5740] transition hover:border-[#B5A07D]/70 hover:bg-[#E7DAC0]/60 hover:text-[#231910]"
+              aria-label="Đóng"
+              title="Đóng (Esc)"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
 
-        {/* Long-form Formatted Tiptap HTML Body */}
-        <div
-          className="thin-scroll namiya-prose mt-4 flex-1 overflow-y-auto pr-2 font-serif text-[15.5px] leading-[1.78] text-[#35291E]"
-          dangerouslySetInnerHTML={{ __html: current?.content ?? '' }}
-        />
+          {/* 3 Quick-Switch Tabs */}
+          <div className="flex flex-wrap gap-1.5 border-b border-[#A69170]/65 bg-[#E9DEC5]/55 px-5 py-2.5 sm:px-8">
+            {visibleNotes.map((item, idx) => {
+              const active = idx === safeIdx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectIdx(idx)}
+                  className={`border px-3 py-1.5 text-left font-sans text-xs font-medium transition ${
+                    active
+                      ? 'border-[#3A2B1F] bg-[#3A2B1F] text-[#F5ECD8] shadow-sm'
+                      : 'border-[#B5A07D]/80 bg-[#F3E9D4]/80 text-[#4E3E2E] hover:border-[#8C7453] hover:bg-[#FAF2E1]'
+                  }`}
+                >
+                  <span className="mr-1.5 font-mono text-[10px] opacity-75">
+                    0{idx + 1}.
+                  </span>
+                  {item.title}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Spacious Book-like Parchment Reading Area */}
+          <div
+            className="thin-scroll namiya-prose flex-1 overflow-y-auto px-5 py-5 font-serif text-[16px] leading-[1.84] text-[#2F2318] sm:px-9 sm:py-7 sm:text-[17px]"
+            dangerouslySetInnerHTML={{ __html: current?.content ?? '' }}
+          />
+
+          {/* Subtle Parchment Footer */}
+          <div className="flex items-center justify-between border-t border-[#B5A07D]/55 bg-[#E9DEC5]/45 px-5 py-2.5 font-mono text-[10px] tracking-[0.14em] text-[#7A664D] sm:px-8">
+            <span>MEPHISTONILGUL ARCHIVE</span>
+            <span className="hidden sm:inline">
+              Nhấn Esc hoặc bấm ra ngoài để đóng
+            </span>
+          </div>
+        </div>
       </div>
-    </aside>
+    </div>
   );
 }
 
@@ -1123,11 +1163,13 @@ export function ZonePanels({
   focusedShelfTier,
   books,
   notes,
+  selectedNoticeIdx,
   records,
   characters,
   drafts,
   selectedOcId,
   onFocusShelfTier,
+  onSelectNoticeIdx,
   onPauseBgmForRecord,
   onSelectOc,
   onBackToOverview,
@@ -1135,7 +1177,14 @@ export function ZonePanels({
   if (activeZone === 'overview') return null;
 
   if (activeZone === 'notices') {
-    return <NoticesKraftPaper notes={notes} onClose={onBackToOverview} />;
+    return (
+      <NoticesKraftPaper
+        notes={notes}
+        activeIdx={selectedNoticeIdx}
+        onSelectIdx={onSelectNoticeIdx}
+        onClose={onBackToOverview}
+      />
+    );
   }
   if (activeZone === 'bookshelf') {
     return (

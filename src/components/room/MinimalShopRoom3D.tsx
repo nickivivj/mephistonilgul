@@ -18,7 +18,7 @@ import {
 } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import type { Book, CharacterOC, MusicRecord } from '../../types/library';
+import type { Book, CharacterOC, MusicRecord, NoteDocument } from '../../types/library';
 import { formatReadingTime } from '../../utils/format';
 import {
   getBookDimensions,
@@ -37,8 +37,9 @@ import {
   getLondonOilPaintingTexture,
   getMarbleTextures,
   getPersianRugTexture,
+  getPinnedParchmentSheetTexture,
+  getSoftPaperShadowTexture,
   getVictorianOcPortraitTexture,
-  getVictorianParchmentNoticeTexture,
   getWalnutPbrTextures,
 } from './victorianTextures';
 import { getRoomZone, type RoomZoneId } from './roomZones';
@@ -50,6 +51,7 @@ interface MinimalShopRoom3DProps {
   activeZone: RoomZoneId;
   focusedShelfTier: ShelfTierFocus;
   books: Book[];
+  notes: NoteDocument[];
   records: MusicRecord[];
   characters: CharacterOC[];
   isBgmPlaying: boolean;
@@ -58,6 +60,7 @@ interface MinimalShopRoom3DProps {
   onFocusShelfTier: (tier: ShelfTierFocus) => void;
   onToggleBgm: () => void;
   onOpenBook: (book: Book) => void;
+  onOpenNotice: (noteIndex: number) => void;
   onSelectOc: (oc: CharacterOC) => void;
   onWebGLFallback?: () => void;
 }
@@ -1291,6 +1294,7 @@ function BrassShelfPlaque3D({
       }}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
+        if (e.delta > 5) return;
         onClick();
       }}
     >
@@ -1314,25 +1318,27 @@ function BrassShelfPlaque3D({
 
 /**
  * Individual Interactive Book on Victorian Walnut Bookcase
+ * - Stops pointer/click propagation so interacting with a book NEVER bubbles to the bookshelf frame
+ * - Hover smoothly pulls the book forward along +Z, switches cursor to pointer, and shows book title tooltip
+ * - Click directly opens /book/:slug without triggering the bookshelf catalog modal
  */
 function RoomBook3D({
   book,
   fallbackIndex,
   position,
   dims,
-  canInteractDirectly,
   onOpenBook,
-  onZoomToShelf,
+  onHoverChange,
 }: {
   book: Book;
   fallbackIndex: number;
   position: [number, number, number];
   dims: { width: number; height: number; depth: number };
-  canInteractDirectly: boolean;
   onOpenBook: (book: Book) => void;
-  onZoomToShelf: () => void;
+  onHoverChange?: (hovered: boolean) => void;
 }) {
-  const groupRef = useRef<THREE.Group>(null);
+  const pullRef = useRef<THREE.Group>(null);
+  const hoveredRef = useRef(false);
   const [hovered, setHovered] = useState(false);
 
   const spineColor =
@@ -1366,13 +1372,21 @@ function RoomBook3D({
     return [coverMat, coverMat, pagesMat, pagesMat, spineMat, pagesMat];
   }, [spineColor, spineTexture, pageEdgeTexture]);
 
+  useEffect(() => {
+    return () => {
+      if (hoveredRef.current) {
+        document.body.style.cursor = 'auto';
+      }
+    };
+  }, []);
+
   useFrame((_, delta) => {
-    if (!groupRef.current) return;
-    const speed = Math.min(1, delta * 9);
-    const pullZ = hovered ? (canInteractDirectly ? 0.14 : 0.07) : 0;
-    groupRef.current.position.z = THREE.MathUtils.lerp(
-      groupRef.current.position.z,
-      position[2] + pullZ,
+    if (!pullRef.current) return;
+    const speed = Math.min(1, delta * 10);
+    const targetZ = hoveredRef.current ? 0.13 : 0;
+    pullRef.current.position.z = THREE.MathUtils.lerp(
+      pullRef.current.position.z,
+      targetZ,
       speed
     );
   });
@@ -1383,50 +1397,58 @@ function RoomBook3D({
       : 'Truyện ngắn';
 
   return (
-    <group ref={groupRef} position={position}>
-      <mesh
-        receiveShadow
-        material={materials}
-        onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={(e: ThreeEvent<PointerEvent>) => {
-          e.stopPropagation();
-          setHovered(false);
-          document.body.style.cursor = 'auto';
-        }}
-        onClick={(e: ThreeEvent<MouseEvent>) => {
-          e.stopPropagation();
-          if (canInteractDirectly) {
-            onOpenBook(book);
-          } else {
-            onZoomToShelf();
-          }
-        }}
-      >
-        <boxGeometry args={[dims.width, dims.height, dims.depth]} />
-      </mesh>
-
-      {hovered && canInteractDirectly && (
-        <Html
-          position={[0, dims.height / 2 + 0.12, dims.depth / 2 + 0.06]}
-          center
-          zIndexRange={[30, 0]}
-          style={{ pointerEvents: 'none' }}
+    <group position={position}>
+      <group ref={pullRef}>
+        <mesh
+          receiveShadow
+          material={materials}
+          onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            hoveredRef.current = true;
+            setHovered(true);
+            onHoverChange?.(true);
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={(e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            hoveredRef.current = false;
+            setHovered(false);
+            onHoverChange?.(false);
+            document.body.style.cursor = 'auto';
+          }}
+          onClick={(e: ThreeEvent<MouseEvent>) => {
+            e.stopPropagation();
+            if (e.delta > 5) return;
+            if (book.slug) {
+              hoveredRef.current = false;
+              setHovered(false);
+              document.body.style.cursor = 'auto';
+              onOpenBook(book);
+            }
+          }}
         >
-          <div className="animate-popover-in w-52 border border-[#B59254] bg-[#181310]/95 px-3 py-2 text-left text-[#F3E8D0] shadow-xl">
-            <p className="font-display text-[15px] font-semibold leading-snug">
-              {book.title}
-            </p>
-            <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-[#C7B69B]">
-              <span className="font-medium text-[#E0C28A]">{typeLabel}</span>
-              <span>{formatReadingTime(book.content)}</span>
+          <boxGeometry args={[dims.width, dims.height, dims.depth]} />
+        </mesh>
+
+        {hovered && (
+          <Html
+            position={[0, dims.height / 2 + 0.13, dims.depth / 2 + 0.08]}
+            center
+            zIndexRange={[30, 0]}
+            style={{ pointerEvents: 'none' }}
+          >
+            <div className="animate-popover-in w-52 border border-[#C6A468]/80 bg-[#181310]/95 px-3 py-2 text-left text-[#F3E8D0] shadow-xl backdrop-blur-sm">
+              <p className="font-display text-[15px] font-semibold leading-snug text-[#F6EBD4]">
+                {book.title}
+              </p>
+              <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-[#C7B69B]">
+                <span className="font-medium text-[#E0C28A]">{typeLabel}</span>
+                <span>{formatReadingTime(book.content)}</span>
+              </div>
             </div>
-          </div>
-        </Html>
-      )}
+          </Html>
+        )}
+      </group>
     </group>
   );
 }
@@ -1854,12 +1876,238 @@ function VictorianEntranceDoor({
 }
 
 /**
+ * Individual 3D Curled Aged Parchment Sheet pinned to the Victorian Damask Wall with a 3D Brass Pushpin
+ * - Uses PlaneGeometry(w, h, 12, 16) with vertex Z curl on lower half & bottom corners
+ * - Soft feathered drop shadow plane behind the sheet for authentic wall separation
+ * - Smooth lerp lift on hover + direct click opens that exact notice in the centered reading modal
+ */
+function PinnedParchmentNotice3D({
+  orderNumber,
+  title,
+  variant,
+  position,
+  size,
+  tiltZ,
+  curlSeed,
+  onOpen,
+}: {
+  orderNumber: number;
+  title: string;
+  variant: number;
+  position: [number, number, number];
+  size: [number, number];
+  tiltZ: number;
+  curlSeed: number;
+  onOpen: () => void;
+}) {
+  const [w, h] = size;
+  const liftRef = useRef<THREE.Group>(null);
+  const hoveredRef = useRef(false);
+  const [hovered, setHovered] = useState(false);
+
+  const sheetTex = useMemo(
+    () => getPinnedParchmentSheetTexture(orderNumber, title, variant),
+    [orderNumber, title, variant]
+  );
+  const shadowTex = useMemo(() => getSoftPaperShadowTexture(), []);
+
+  // Curled parchment PlaneGeometry(w, h, 12, 16): pinned near top pushpin, lower half & bottom corners curl gently outward
+  const curledGeometry = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(w, h, 12, 16);
+    const pos = geo.attributes.position;
+    const halfW = w / 2;
+    const halfH = h / 2;
+
+    for (let i = 0; i < pos.count; i += 1) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const nx = vx / halfW; // -1 (left) to +1 (right)
+      const ny = vy / halfH; // -1 (bottom) to +1 (top)
+
+      // Top pinned area stays close to wall; lower half lifts gracefully outward
+      const downFactor = Math.max(0, (0.48 - ny) / 1.48);
+      const cornerFactor = Math.pow(Math.abs(nx), 2.05);
+
+      const lowerLift = Math.pow(downFactor, 1.85) * 0.044;
+      const cornerCurl = Math.pow(downFactor, 1.5) * cornerFactor * 0.036;
+      const organicRipple = Math.sin(nx * 2.2 + curlSeed) * 0.005 * downFactor;
+
+      pos.setZ(i, lowerLift + cornerCurl + organicRipple);
+    }
+
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    return geo;
+  }, [w, h, curlSeed]);
+
+  useEffect(() => {
+    return () => {
+      curledGeometry.dispose();
+    };
+  }, [curledGeometry]);
+
+  useEffect(() => {
+    return () => {
+      if (hoveredRef.current) {
+        document.body.style.cursor = 'auto';
+      }
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    if (!liftRef.current) return;
+    const speed = Math.min(1, delta * 9);
+    const targetZ = hoveredRef.current ? 0.046 : 0;
+    const targetRotX = hoveredRef.current ? -0.045 : 0;
+    liftRef.current.position.z = THREE.MathUtils.lerp(
+      liftRef.current.position.z,
+      targetZ,
+      speed
+    );
+    liftRef.current.rotation.x = THREE.MathUtils.lerp(
+      liftRef.current.rotation.x,
+      targetRotX,
+      speed
+    );
+  });
+
+  const numPrefix = String(orderNumber).padStart(2, '0');
+
+  return (
+    <group position={position} rotation={[0, 0, tiltZ]}>
+      {/* Soft Drop Shadow Plane tucked gently behind & slightly down-right on the damask wall */}
+      <mesh position={[0.024, -0.03, -0.022]} renderOrder={1}>
+        <planeGeometry args={[w * 1.15, h * 1.15]} />
+        <meshBasicMaterial
+          map={shadowTex}
+          transparent
+          opacity={0.26}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Hover-Lifted Parchment Sheet + 3D Brass Pushpin */}
+      <group ref={liftRef}>
+        <mesh
+          geometry={curledGeometry}
+          receiveShadow
+          onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            hoveredRef.current = true;
+            setHovered(true);
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={(e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            hoveredRef.current = false;
+            setHovered(false);
+            document.body.style.cursor = 'auto';
+          }}
+          onClick={(e: ThreeEvent<MouseEvent>) => {
+            e.stopPropagation();
+            if (e.delta > 5) return;
+            hoveredRef.current = false;
+            setHovered(false);
+            document.body.style.cursor = 'auto';
+            onOpen();
+          }}
+        >
+          <meshStandardMaterial
+            map={sheetTex}
+            side={THREE.DoubleSide}
+            roughness={0.9}
+            metalness={0.02}
+          />
+        </mesh>
+
+        {/* 3D Brass Pushpin (Stem + Flanged Collar + Glossy Rounded Tack Head) */}
+        <group position={[0, h / 2 - 0.052, 0.002]}>
+          {/* Pushpin stem protruding cleanly from parchment */}
+          <mesh position={[0, 0, 0.011]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.006, 0.004, 0.022, 10]} />
+            <meshStandardMaterial
+              color="#B89146"
+              metalness={0.85}
+              roughness={0.28}
+            />
+          </mesh>
+          {/* Brass neck collar */}
+          <mesh position={[0, 0, 0.019]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.013, 0.008, 0.008, 12]} />
+            <meshStandardMaterial
+              color="#C9A254"
+              metalness={0.85}
+              roughness={0.25}
+            />
+          </mesh>
+          {/* Glossy spherical brass pin head */}
+          <mesh position={[0, 0, 0.026]} scale={[1, 1, 0.65]}>
+            <sphereGeometry args={[0.021, 16, 12]} />
+            <meshStandardMaterial
+              color="#DFBE74"
+              metalness={0.85}
+              roughness={0.25}
+            />
+          </mesh>
+        </group>
+
+        {hovered && (
+          <Html
+            position={[0, h / 2 + 0.09, 0.08]}
+            center
+            zIndexRange={[30, 0]}
+            style={{ pointerEvents: 'none' }}
+          >
+            <div className="animate-popover-in whitespace-nowrap border border-[#C6A468]/80 bg-[#181310]/95 px-3 py-1.5 text-left text-[#F3E8D0] shadow-xl backdrop-blur-sm">
+              <p className="font-display text-[14px] font-semibold leading-snug text-[#F6EBD4]">
+                <span className="mr-1.5 font-mono text-[11px] text-[#D8B474]">
+                  {numPrefix}.
+                </span>
+                {title}
+              </p>
+              <p className="mt-0.5 font-sans text-[10px] tracking-wide text-[#C7B69B]">
+                Bấm để mở đọc
+              </p>
+            </div>
+          </Html>
+        )}
+      </group>
+    </group>
+  );
+}
+
+const PINNED_NOTICE_LAYOUTS = [
+  {
+    fallbackTitle: 'Tuyên bố Miễn trừ Trách nhiệm',
+    position: [-0.36, 0.34, 0.034] as [number, number, number],
+    size: [0.56, 0.64] as [number, number],
+    tiltZ: -0.08,
+    curlSeed: 0.4,
+  },
+  {
+    fallbackTitle: 'Nội quy & Bản quyền',
+    position: [0.34, 0.24, 0.052] as [number, number, number],
+    size: [0.56, 0.64] as [number, number],
+    tiltZ: 0.05,
+    curlSeed: 1.9,
+  },
+  {
+    fallbackTitle: 'Hướng dẫn giải mã',
+    position: [-0.02, -0.39, 0.068] as [number, number, number],
+    size: [0.6, 0.56] as [number, number],
+    tiltZ: -0.03,
+    curlSeed: 3.1,
+  },
+];
+
+/**
  * Full 221B Baker Street Closed Interior Room
  */
 function BakerStreetVictorianRoom({
   activeZone,
   focusedShelfTier,
   books,
+  notes,
   records,
   characters,
   isBgmPlaying,
@@ -1870,6 +2118,7 @@ function BakerStreetVictorianRoom({
   onFocusShelfTier,
   onToggleBgm,
   onOpenBook,
+  onOpenNotice,
   onSelectOc,
 }: Omit<MinimalShopRoom3DProps, 'onWebGLFallback'> & {
   characterPosRef: MutableRefObject<THREE.Vector3>;
@@ -1896,10 +2145,6 @@ function BakerStreetVictorianRoom({
   const herringbone = useMemo(() => getHerringboneFloorTextures(), []);
   const walnut = useMemo(() => getWalnutPbrTextures(), []);
   const persianRug = useMemo(() => getPersianRugTexture(), []);
-  const parchmentNotice = useMemo(
-    () => getVictorianParchmentNoticeTexture(),
-    []
-  );
   const journalTex = useMemo(() => getLeatherJournalTexture(), []);
 
   const isOverview = activeZone === 'overview';
@@ -1917,6 +2162,7 @@ function BakerStreetVictorianRoom({
     },
     onClick: (e: ThreeEvent<MouseEvent>) => {
       e.stopPropagation();
+      if (e.delta > 5) return;
       setHoveredZone(null);
       onSelectZone(zone);
     },
@@ -2302,11 +2548,11 @@ function BakerStreetVictorianRoom({
             fallbackIndex={item.idx}
             position={[item.x, LONG_TIER_Y + item.dims.height / 2, 0.04]}
             dims={item.dims}
-            canInteractDirectly={activeZone === 'bookshelf'}
             onOpenBook={onOpenBook}
-            onZoomToShelf={() => {
-              onSelectZone('bookshelf');
-              onFocusShelfTier('long');
+            onHoverChange={(isBookHovered) => {
+              if (isBookHovered) {
+                setHoveredZone((curr) => (curr === 'bookshelf' ? null : curr));
+              }
             }}
           />
         ))}
@@ -2330,11 +2576,11 @@ function BakerStreetVictorianRoom({
             fallbackIndex={item.idx + 2}
             position={[item.x, SHORT_TIER_Y + item.dims.height / 2, 0.06]}
             dims={item.dims}
-            canInteractDirectly={activeZone === 'bookshelf'}
             onOpenBook={onOpenBook}
-            onZoomToShelf={() => {
-              onSelectZone('bookshelf');
-              onFocusShelfTier('short');
+            onHoverChange={(isBookHovered) => {
+              if (isBookHovered) {
+                setHoveredZone((curr) => (curr === 'bookshelf' ? null : curr));
+              }
             }}
           />
         ))}
@@ -2686,39 +2932,25 @@ function BakerStreetVictorianRoom({
         />
       </group>
 
-      {/* ==================== ZONE 6: NHẮN NHỦ (GILT BRASS-FRAMED PARCHMENT) ==================== */}
-      <group position={[1.92, 2.08, -3.72]} {...makeZoneHandlers('notices')}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.84, 1.06, 0.045]} />
-          <meshStandardMaterial color="#B5904F" roughness={0.38} metalness={0.76} />
-        </mesh>
-        <mesh position={[0, 0, 0.028]}>
-          <planeGeometry args={[0.7, 0.92]} />
-          <meshStandardMaterial
-            map={parchmentNotice}
-            roughness={0.9}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
-        </mesh>
-        {/* 4 Corner Brass Studs */}
-        {[
-          [-0.36, 0.47],
-          [0.36, 0.47],
-          [-0.36, -0.47],
-          [0.36, -0.47],
-        ].map(([tx, ty], i) => (
-          <mesh key={i} position={[tx, ty, 0.034]}>
-            <sphereGeometry args={[0.02, 12, 12]} />
-            <meshStandardMaterial color="#D4B066" roughness={0.3} metalness={0.85} />
-          </mesh>
-        ))}
-
-        <ZoneHoverTag
-          position={[0, 0.68, 0.12]}
-          label="Nhắn nhủ"
-          visible={isOverview && hoveredZone === 'notices'}
-        />
+      {/* ==================== ZONE 6: NHẮN NHỦ (3 CURLED 3D PARCHMENT SHEETS PINNED ON WALL) ==================== */}
+      <group position={[1.88, 2.15, -3.87]}>
+        {PINNED_NOTICE_LAYOUTS.map((cfg, idx) => {
+          const noteDoc = notes[idx];
+          const title = noteDoc?.title?.trim() || cfg.fallbackTitle;
+          return (
+            <PinnedParchmentNotice3D
+              key={noteDoc?.id || `pinned-notice-${idx}`}
+              orderNumber={idx + 1}
+              title={title}
+              variant={idx}
+              position={cfg.position}
+              size={cfg.size}
+              tiltZ={cfg.tiltZ}
+              curlSeed={cfg.curlSeed}
+              onOpen={() => onOpenNotice(idx)}
+            />
+          );
+        })}
       </group>
     </group>
   );
@@ -2728,6 +2960,7 @@ export function MinimalShopRoom3D({
   activeZone,
   focusedShelfTier,
   books,
+  notes,
   records,
   characters,
   isBgmPlaying,
@@ -2736,6 +2969,7 @@ export function MinimalShopRoom3D({
   onFocusShelfTier,
   onToggleBgm,
   onOpenBook,
+  onOpenNotice,
   onSelectOc,
   onWebGLFallback,
 }: MinimalShopRoom3DProps) {
@@ -2812,6 +3046,7 @@ export function MinimalShopRoom3D({
             activeZone={activeZone}
             focusedShelfTier={focusedShelfTier}
             books={books}
+            notes={notes}
             records={records}
             characters={characters}
             isBgmPlaying={isBgmPlaying}
@@ -2822,6 +3057,7 @@ export function MinimalShopRoom3D({
             onFocusShelfTier={onFocusShelfTier}
             onToggleBgm={onToggleBgm}
             onOpenBook={onOpenBook}
+            onOpenNotice={onOpenNotice}
             onSelectOc={onSelectOc}
           />
 

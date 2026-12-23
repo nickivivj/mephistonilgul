@@ -76,6 +76,7 @@ export function HomePage() {
   const [selectedOcId, setSelectedOcId] = useState<string | null>(
     DEFAULT_CHARACTERS[0]?.id ?? null
   );
+  const [selectedNoticeIdx, setSelectedNoticeIdx] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
 
   useEffect(() => {
@@ -194,6 +195,11 @@ export function HomePage() {
     }
   };
 
+  const handleOpenNotice = (noteIndex: number) => {
+    setSelectedNoticeIdx(noteIndex);
+    setActiveZone('notices');
+  };
+
   const isRoom = displayMode === 'room3d';
 
   return (
@@ -287,6 +293,7 @@ export function HomePage() {
             activeZone={activeZone}
             focusedShelfTier={focusedShelfTier}
             books={books}
+            notes={notes}
             records={records}
             characters={characters}
             isBgmPlaying={isBgmPlaying}
@@ -294,7 +301,12 @@ export function HomePage() {
             onSelectZone={handleSelectZone}
             onFocusShelfTier={setFocusedShelfTier}
             onToggleBgm={toggleBgm}
-            onOpenBook={(book) => navigate(`/book/${book.slug}`)}
+            onOpenBook={(book) => {
+              if (book.slug) {
+                navigate(`/book/${book.slug}`);
+              }
+            }}
+            onOpenNotice={handleOpenNotice}
             onSelectOc={handleSelectOc}
             onWebGLFallback={() => setDisplayMode('catalog2d')}
           />
@@ -304,11 +316,13 @@ export function HomePage() {
             focusedShelfTier={focusedShelfTier}
             books={books}
             notes={notes}
+            selectedNoticeIdx={selectedNoticeIdx}
             records={records}
             characters={characters}
             drafts={drafts}
             selectedOcId={selectedOcId}
             onFocusShelfTier={setFocusedShelfTier}
+            onSelectNoticeIdx={setSelectedNoticeIdx}
             onPauseBgmForRecord={() => setBgmPlaying(false)}
             onSelectOc={handleSelectOc}
             onBackToOverview={() => handleSelectZone('overview')}

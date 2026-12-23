@@ -19,9 +19,11 @@ let cachedGrandfatherDial: THREE.CanvasTexture | null = null;
 let cachedOilPainting: THREE.CanvasTexture | null = null;
 let cachedLondonNightSky: THREE.CanvasTexture | null = null;
 let cachedParchmentNotice: THREE.CanvasTexture | null = null;
+let cachedSoftPaperShadow: THREE.CanvasTexture | null = null;
 let cachedLeatherJournal: THREE.CanvasTexture | null = null;
 const brassPlaqueCache = new Map<string, THREE.CanvasTexture>();
 const ocFrameCache = new Map<string, THREE.CanvasTexture>();
+const pinnedParchmentCache = new Map<string, THREE.CanvasTexture>();
 
 function makeTex(
   canvas: HTMLCanvasElement,
@@ -1059,4 +1061,208 @@ export function getLondonNightSkyTexture(): THREE.CanvasTexture {
 
   cachedLondonNightSky = makeTex(canvas, true, 1, 1);
   return cachedLondonNightSky;
+}
+
+/**
+ * 15. Individual Aged Pinned Parchment Sheet Texture (for 3D Curled Notice Sheets)
+ * Displays clear numbered index (01 / 02 / 03), wrapped title, weathered edges & manuscript lines
+ */
+export function getPinnedParchmentSheetTexture(
+  orderNumber: number,
+  title: string,
+  variant = 0
+): THREE.CanvasTexture {
+  const cleanTitle = (title || `Nhắn nhủ 0${orderNumber}`).trim();
+  const key = `${orderNumber}__${cleanTitle}__${variant}`;
+  const existing = pinnedParchmentCache.get(key);
+  if (existing) return existing;
+
+  const w = 512;
+  const h = 620;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Distinct warm antique parchment paper bases per sheet
+  const palettes = [
+    { base: '#ECE0C2', edge: '#CBB68A', stain: 'rgba(154, 118, 68, 0.14)' },
+    { base: '#E6D6B2', edge: '#C2AA7B', stain: 'rgba(138, 102, 58, 0.16)' },
+    { base: '#EAE0C6', edge: '#C7B286', stain: 'rgba(146, 112, 66, 0.14)' },
+  ];
+  const pal = palettes[variant % palettes.length];
+
+  // Base aged parchment gradient
+  const baseGrad = ctx.createLinearGradient(0, 0, w, h);
+  baseGrad.addColorStop(0, pal.base);
+  baseGrad.addColorStop(0.55, pal.base);
+  baseGrad.addColorStop(1, pal.edge);
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Organic aged tea-stain blotches (deterministic per variant)
+  let seed = 731 + orderNumber * 197 + variant * 89;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (let i = 0; i < 14; i += 1) {
+    const cx = rand() * w;
+    const cy = rand() * h;
+    const r = 45 + rand() * 115;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+    g.addColorStop(0, pal.stain);
+    g.addColorStop(1, 'rgba(154, 118, 68, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Fine paper fiber speckles
+  for (let i = 0; i < 420; i += 1) {
+    const sx = rand() * w;
+    const sy = rand() * h;
+    ctx.fillStyle =
+      rand() > 0.5 ? 'rgba(92, 68, 42, 0.08)' : 'rgba(255, 249, 232, 0.16)';
+    ctx.fillRect(sx, sy, 1.8, 1.8);
+  }
+
+  // Soft weathered darkened paper edges
+  const edgeVig = ctx.createRadialGradient(
+    w / 2,
+    h / 2,
+    w * 0.28,
+    w / 2,
+    h / 2,
+    h * 0.66
+  );
+  edgeVig.addColorStop(0, 'rgba(90, 62, 32, 0)');
+  edgeVig.addColorStop(0.78, 'rgba(90, 62, 32, 0.12)');
+  edgeVig.addColorStop(1, 'rgba(72, 48, 24, 0.34)');
+  ctx.fillStyle = edgeVig;
+  ctx.fillRect(0, 0, w, h);
+
+  // Delicate double vintage ink border inset
+  ctx.strokeStyle = 'rgba(104, 78, 48, 0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(22, 22, w - 44, h - 44);
+  ctx.strokeStyle = 'rgba(104, 78, 48, 0.28)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(30, 30, w - 60, h - 60);
+
+  // Subtle dimple shadow under the top-center brass pushpin
+  const pinShadow = ctx.createRadialGradient(w / 2, 54, 2, w / 2, 54, 24);
+  pinShadow.addColorStop(0, 'rgba(34, 22, 12, 0.45)');
+  pinShadow.addColorStop(1, 'rgba(34, 22, 12, 0)');
+  ctx.fillStyle = pinShadow;
+  ctx.beginPath();
+  ctx.arc(w / 2, 54, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Numbered index header ("01", "02", "03") in antique crimson ink
+  const numStr = String(orderNumber).padStart(2, '0');
+  ctx.fillStyle = '#7D2C24';
+  ctx.font = "700 44px 'Cormorant Garamond', Georgia, serif";
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(numStr, w / 2, 118);
+
+  // Thin ornamental rules flanking the number
+  ctx.strokeStyle = 'rgba(125, 44, 36, 0.5)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(76, 118);
+  ctx.lineTo(192, 118);
+  ctx.moveTo(320, 118);
+  ctx.lineTo(436, 118);
+  ctx.stroke();
+
+  // Micro archivist subtitle
+  ctx.fillStyle = '#6A543B';
+  ctx.font = "600 15px 'Inter', system-ui, sans-serif";
+  ctx.fillText('221B · NHẮN NHỦ', w / 2, 160);
+
+  // Crisp wrapped short title of the Firestore note
+  ctx.fillStyle = '#20150D';
+  ctx.font = "700 40px 'Cormorant Garamond', Georgia, serif";
+  const words = cleanTitle.split(/\s+/);
+  const titleLines: string[] = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > w - 104 && line) {
+      titleLines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) titleLines.push(line);
+
+  const visibleTitleLines = titleLines.slice(0, 3);
+  let ty = 228;
+  for (const tl of visibleTitleLines) {
+    ctx.fillText(tl, w / 2, ty);
+    ty += 48;
+  }
+
+  // Ornamental divider rule below title
+  const divY = Math.max(336, ty + 8);
+  ctx.fillStyle = '#8B6F48';
+  ctx.fillRect(110, divY, w - 220, 2);
+
+  // Delicate faux calligraphic manuscript ink lines (gives rich parchment presence)
+  let ly = divY + 34;
+  const lineWidths = [348, 326, 354, 290, 336, 224];
+  ctx.fillStyle = 'rgba(62, 46, 32, 0.34)';
+  for (let i = 0; i < lineWidths.length && ly < h - 98; i += 1) {
+    const lw = lineWidths[i];
+    ctx.fillRect(78, ly, lw, 3.2);
+    // Subtle handwritten ink breaks
+    ctx.fillStyle = pal.base;
+    ctx.fillRect(78 + lw * 0.36, ly - 0.5, 10, 4.2);
+    ctx.fillRect(78 + lw * 0.72, ly - 0.5, 8, 4.2);
+    ctx.fillStyle = 'rgba(62, 46, 32, 0.34)';
+    ly += 24;
+  }
+
+  // Bottom whisper hint
+  ctx.fillStyle = '#6B5339';
+  ctx.font = "italic 22px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillText('— Bấm để mở đọc —', w / 2, h - 56);
+
+  const tex = makeTex(canvas, true, 1, 1);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  pinnedParchmentCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * 16. Feathered Soft Drop Shadow Texture for Pinned 3D Parchment Sheets
+ */
+export function getSoftPaperShadowTexture(): THREE.CanvasTexture {
+  if (cachedSoftPaperShadow) return cachedSoftPaperShadow;
+
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.filter = 'blur(18px)';
+  ctx.fillStyle = 'rgba(8, 5, 3, 0.92)';
+  ctx.fillRect(30, 30, size - 60, size - 60);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  cachedSoftPaperShadow = tex;
+  return tex;
 }

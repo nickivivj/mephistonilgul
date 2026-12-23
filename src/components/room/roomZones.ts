@@ -68,9 +68,9 @@ export const ROOM_ZONES: RoomZoneConfig[] = [
   {
     id: 'notices',
     label: 'Nhắn nhủ',
-    subtitle: 'Tờ giấy da đóng khung đồng cổ treo cạnh cửa sổ',
-    cameraPosition: [2.22, 2.08, -1.55],
-    cameraTarget: [2.52, 2.06, -3.65],
+    subtitle: '3 tờ giấy da ghim đồng cổ trên tường thư phòng',
+    cameraPosition: [1.88, 2.15, -1.62],
+    cameraTarget: [1.88, 2.12, -3.85],
   },
 ];
 
