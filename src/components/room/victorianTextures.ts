@@ -21,6 +21,10 @@ let cachedLondonNightSky: THREE.CanvasTexture | null = null;
 let cachedParchmentNotice: THREE.CanvasTexture | null = null;
 let cachedSoftPaperShadow: THREE.CanvasTexture | null = null;
 let cachedNewspaper: THREE.CanvasTexture | null = null;
+let cachedVRBulletHoles: THREE.CanvasTexture | null = null;
+let cachedScorchedChemTable: THREE.CanvasTexture | null = null;
+let cachedEntranceRunner: THREE.CanvasTexture | null = null;
+let cachedViolinFholes: THREE.CanvasTexture | null = null;
 let cachedLeatherJournal: THREE.CanvasTexture | null = null;
 const brassPlaqueCache = new Map<string, THREE.CanvasTexture>();
 const ocFrameCache = new Map<string, THREE.CanvasTexture>();
@@ -1351,4 +1355,318 @@ export function getVictorianNewspaperTexture(): THREE.CanvasTexture {
 
   cachedNewspaper = makeTex(canvas, true, 1, 1);
   return cachedNewspaper;
+}
+
+/**
+ * 18. Iconic 221B Bullet-Pock "V R" (Victoria Regina) Wall Decal (512x256, Transparent)
+ * Deep bullet holes, chipped pale plaster craters, radial hairline cracks & gunpowder soot halos
+ */
+export function getVRBulletHolesTexture(): THREE.CanvasTexture {
+  if (cachedVRBulletHoles) return cachedVRBulletHoles;
+
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Curated bullet coordinates spelling classic "V" (left) and "R" (right)
+  const holes: Array<[number, number, number]> = [
+    // Letter 'V' (left arm descending -> apex -> right arm ascending)
+    [82, 46, 7.2],
+    [94, 72, 6.5],
+    [108, 98, 7.0],
+    [122, 126, 6.8],
+    [136, 154, 6.6],
+    [150, 182, 7.2],
+    [164, 208, 7.8], // apex
+    [178, 180, 6.8],
+    [192, 152, 6.5],
+    [206, 124, 7.0],
+    [220, 96, 6.6],
+    [234, 70, 6.8],
+    [246, 46, 7.2],
+
+    // Period between V. and R.
+    [268, 206, 5.4],
+
+    // Letter 'R' — vertical spine
+    [306, 46, 7.2],
+    [306, 74, 6.6],
+    [306, 102, 7.0],
+    [306, 130, 6.8],
+    [306, 158, 6.5],
+    [306, 184, 6.8],
+    [306, 208, 7.4],
+
+    // Letter 'R' — upper bowl
+    [336, 46, 6.8],
+    [366, 48, 6.6],
+    [392, 60, 7.0],
+    [402, 84, 6.8],
+    [392, 108, 6.6],
+    [366, 122, 7.0],
+    [336, 126, 6.6],
+
+    // Letter 'R' — diagonal kick leg
+    [354, 146, 6.8],
+    [374, 168, 7.0],
+    [394, 188, 6.8],
+    [414, 208, 7.5],
+  ];
+
+  let seed = 1887;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (const [bx, by, r] of holes) {
+    // 1. Soft gunpowder smoke / soot halo
+    const soot = ctx.createRadialGradient(bx, by, r * 0.5, bx, by, r * 3.1);
+    soot.addColorStop(0, 'rgba(12, 9, 7, 0.56)');
+    soot.addColorStop(0.55, 'rgba(18, 14, 11, 0.24)');
+    soot.addColorStop(1, 'rgba(18, 14, 11, 0)');
+    ctx.fillStyle = soot;
+    ctx.beginPath();
+    ctx.arc(bx, by, r * 3.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Hairline radial plaster cracks
+    const crackCount = 3 + Math.floor(rand() * 3);
+    ctx.strokeStyle = 'rgba(20, 15, 11, 0.55)';
+    ctx.lineWidth = 1.1;
+    for (let c = 0; c < crackCount; c += 1) {
+      const ang = rand() * Math.PI * 2;
+      const len = r * (1.8 + rand() * 1.9);
+      const midX = bx + Math.cos(ang + 0.14) * (len * 0.55);
+      const midY = by + Math.sin(ang + 0.14) * (len * 0.55);
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(ang) * r * 0.7, by + Math.sin(ang) * r * 0.7);
+      ctx.lineTo(midX, midY);
+      ctx.lineTo(bx + Math.cos(ang) * len, by + Math.sin(ang) * len);
+      ctx.stroke();
+    }
+
+    // 3. Irregular chipped pale plaster rim
+    ctx.fillStyle = 'rgba(188, 177, 158, 0.78)';
+    ctx.beginPath();
+    const pts = 9;
+    for (let p = 0; p < pts; p += 1) {
+      const a = (p / pts) * Math.PI * 2;
+      const rad = r * (1.28 + rand() * 0.44);
+      const px = bx + Math.cos(a) * rad;
+      const py = by + Math.sin(a) * rad;
+      if (p === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Inner chipped grey plaster bevel
+    ctx.fillStyle = 'rgba(92, 84, 74, 0.85)';
+    ctx.beginPath();
+    ctx.arc(bx, by, r * 1.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Deep pitch-black bullet core cavity
+    ctx.fillStyle = '#070504';
+    ctx.beginPath();
+    ctx.arc(bx + 0.5, by + 0.5, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  cachedVRBulletHoles = tex;
+  return tex;
+}
+
+/**
+ * 19. Scorched & Acid-Stained Dark Oak Chemistry Workbench Top Texture
+ */
+export function getScorchedChemTableTexture(): THREE.CanvasTexture {
+  if (cachedScorchedChemTable) return cachedScorchedChemTable;
+
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#2A1B13';
+  ctx.fillRect(0, 0, size, size);
+
+  // Deep oak grain
+  for (let y = 0; y < size; y += 2) {
+    const wave = Math.sin(y * 0.05) * 0.5 + Math.sin(y * 0.14) * 0.3;
+    ctx.fillStyle = wave > 0.2 ? '#362318' : '#1E130D';
+    ctx.globalAlpha = 0.4;
+    ctx.fillRect(0, y, size, 2);
+  }
+  ctx.globalAlpha = 1;
+
+  // Dark char / burn scorch marks from spirit lamp experiments
+  const scorches: Array<[number, number, number, string]> = [
+    [176, 290, 68, 'rgba(8, 5, 3, 0.62)'],
+    [320, 210, 52, 'rgba(12, 8, 5, 0.5)'],
+    [130, 175, 44, 'rgba(138, 126, 98, 0.18)'], // pale acid bleach blotch
+    [372, 315, 58, 'rgba(86, 108, 82, 0.16)'], // greenish chemical stain
+  ];
+  for (const [cx, cy, r, col] of scorches) {
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+    g.addColorStop(0, col);
+    g.addColorStop(1, 'rgba(20, 12, 8, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Chemical flask rings left on oak wood
+  ctx.strokeStyle = 'rgba(182, 162, 124, 0.22)';
+  ctx.lineWidth = 3;
+  for (const [rx, ry, rad] of [
+    [140, 240, 26],
+    [295, 295, 32],
+    [358, 180, 20],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  cachedScorchedChemTable = makeTex(canvas, true, 1, 1);
+  return cachedScorchedChemTable;
+}
+
+/**
+ * 20. Victorian Entrance Hallway Runner Rug (Matching Parlor Persian Palette)
+ */
+export function getEntranceRunnerRugTexture(): THREE.CanvasTexture {
+  if (cachedEntranceRunner) return cachedEntranceRunner;
+
+  const w = 512;
+  const h = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#57191E';
+  ctx.fillRect(0, 0, w, h);
+
+  // Layered border bands
+  const bands: Array<[number, string, number]> = [
+    [14, '#1B232E', 24],
+    [42, '#C29D57', 8],
+    [58, '#3E1115', 18],
+    [78, '#D8C295', 5],
+  ];
+  for (const [inset, color, lw] of bands) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+  }
+
+  // 3 central Persian medallions running along the hallway runner
+  for (const cy of [240, 512, 784]) {
+    ctx.save();
+    ctx.translate(w / 2, cy);
+    ctx.fillStyle = '#1B232E';
+    ctx.beginPath();
+    ctx.moveTo(0, -96);
+    ctx.lineTo(84, 0);
+    ctx.lineTo(0, 96);
+    ctx.lineTo(-84, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#C9A45C';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#732127';
+    ctx.beginPath();
+    ctx.moveTo(0, -54);
+    ctx.lineTo(48, 0);
+    ctx.lineTo(0, 54);
+    ctx.lineTo(-48, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#D5B26E';
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Subtle woven wool texture
+  ctx.fillStyle = 'rgba(18, 8, 6, 0.14)';
+  for (let y = 0; y < h; y += 4) {
+    ctx.fillRect(0, y, w, 1);
+  }
+
+  cachedEntranceRunner = makeTex(canvas, true, 1, 1);
+  return cachedEntranceRunner;
+}
+
+/**
+ * 21. Transparent Violin Soundboard F-Holes Texture (Paired Classic S-Curve F-Holes)
+ */
+export function getViolinFHoleTexture(): THREE.CanvasTexture {
+  if (cachedViolinFholes) return cachedViolinFholes;
+
+  const w = 256;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  const drawFHole = (mirror: 1 | -1) => {
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(mirror, 1);
+
+    ctx.strokeStyle = '#120804';
+    ctx.fillStyle = '#120804';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 7.5;
+
+    // Graceful classic f-hole S curve
+    ctx.beginPath();
+    ctx.moveTo(46, -54);
+    ctx.bezierCurveTo(38, -22, 62, 18, 56, 56);
+    ctx.stroke();
+
+    // Upper & lower f-hole circular eyes
+    ctx.beginPath();
+    ctx.arc(42, -56, 7, 0, Math.PI * 2);
+    ctx.arc(62, 60, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny center cross notch
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(42, 0);
+    ctx.lineTo(58, 0);
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  drawFHole(1);
+  drawFHole(-1);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedViolinFholes = tex;
+  return tex;
 }

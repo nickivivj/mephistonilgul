@@ -39,10 +39,14 @@ const FURNITURE_OBSTACLES: ObstacleBox[] = [
   { minX: 1.15, maxX: 2.68, minZ: -3.95, maxZ: -2.8 },
   // Grandfather clock (x = 3.02, z = -3.38)
   { minX: 2.52, maxX: 3.65, minZ: -3.95, maxZ: -2.85 },
-  // Chesterfield wingback armchair (x = 0.18, z = -1.08) + round side table (x = -0.75, z = -1.05)
-  { minX: -1.25, maxX: 0.85, minZ: -1.72, maxZ: -0.45 },
+  // Holmes & Watson pair of armchairs + center tea table (x in [-1.4, 1.4], z in [-1.95, -0.7])
+  { minX: -1.42, maxX: 1.38, minZ: -1.96, maxZ: -0.68 },
   // Antique pedestal desk & study chair near right window (x = 2.25, z = 0.35)
   { minX: 1.12, maxX: 3.55, minZ: -0.78, maxZ: 1.48 },
+  // Dedicated Chemistry Table along right wall forward of desk (x = 3.16, z = 2.38)
+  { minX: 2.52, maxX: 3.65, minZ: 1.48, maxZ: 3.35 },
+  // Entrance corner: Coat Rack, Vintage Leather Trunk & Low Sideboard
+  { minX: -3.65, maxX: -1.42, minZ: 2.08, maxZ: 3.95 },
 ];
 
 // Curated standing spots beside each of the 7 zones (so character walks up nicely without blocking the camera)
